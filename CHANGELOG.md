@@ -2,6 +2,37 @@
 
 All notable changes to this skill. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [2.2.0-rc.1] - 2026-11-30
+
+Deep analysis: a reference is read at a higher level (real speeds, real looking), and the content breakdown of
+the former /analyze skill is merged in as one layer.
+
+### Added
+- **Content read:** `content_read.py` (from /analyze): sections hook/setup/body/payoff/cta, power words, the text,
+  visual and verbal hooks, an inventory, beats, frame reads with boxes, the type on screen with a font guess and
+  the moves a viewer notices, in `analysis/<id>/content.json`. Gemini reads the video natively (fps 2-5 with the
+  audio) only with `--yes` after the price (`estimate`); `local` writes sheets for Claude to fill. It never scores.
+- **GPU:** `gpu.py`, a DirectML venv for ONNX models (any DirectX 12 GPU), re-exec of the model scripts into it;
+  `doctor.py` prints a `[gpu]` line and a `deep` and a paid `content_cloud` stage.
+- **Models:** `fetch_model.py` takes multi-file models and records each in `<store>/models/MODELS.md` (source,
+  licence, sha256): transnetv2, beat_this, mel_roformer, clap; cotracker3 pinned (CC-BY-NC 4.0, not wired).
+- **Shots:** `shots.py` (TransNetV2): frame-exact hard cuts and gradual transitions, measure.json `cuts_model`.
+- **Element motion:** `track_elements.py`: each element from its box, tracked by its own points (camera taken
+  out), x/y/scale/rotation/opacity per frame, each move fitted to a bezier and to the nearest curve of the
+  `motion-speeds` skill (a move no library curve fits within 0.03 keeps its measured keys as `custom_curve`);
+  per element also motion blur at peak speed, arcs, parallax and follow-through, and across elements depth
+  layers and linked offsets (stagger and overlap); motion.json `elements_v2`, fingerprint motion `speed_curves`
+  and `craft`.
+- **Sound:** `stems.py` (Mel-RoFormer voice / rest), `beats.py` (Beat This! beats, downbeats, meter),
+  `sfx_detect.py` (CLAP names for each SFX: whoosh, hit, riser, click ...).
+- **Type and look:** `font_id.py` (closest open font per on-screen text, beside the content read's guess),
+  `lut_fit.py` (a .cube LUT that moves our footage's tone curve and per-band colour onto the references').
+- **Wiring:** fingerprint uses the model cuts, CLAP names and content events (hook, sections, power words),
+  structure gets `hook_end_s`, `power_words_per_min`, `sections_per_min`, `cuts_per_min_model`, sound `bpm_model`;
+  laws get the content layer; `creator.py candidates` adds sections, power words, beats and hooks.
+- **Stage B:** `speeds.py audit` (motion-speeds skill) on the motion plan before the build, `slop_check.py`
+  (no-ai-slop skill) on every draft.
+
 ## [2.1.0-rc.1] - 2026-11-28
 
 Methods taken (in our own words, nothing copied) from four videos by Joseph on editing with Claude.

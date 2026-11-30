@@ -99,7 +99,11 @@ The full procedure, with every command, is `references/stage-a-train.md`. In sho
    family vs contrast; `doctor.py` `[train]` block. References stay local: never published, uploaded
    or put in an artifact.
 3. **A2 measure every video** (background scripts, a few at a time): `transcribe_words.py`,
-   `measure_video.py`, `track_motion.py`, `sound_events.py`, `look.py`; then watch and write
+   `measure_video.py`, `track_motion.py`, `sound_events.py`, `look.py`; the deep layer when `doctor.py`
+   `[deep]` has it: `shots.py` (model cuts), `stems.py`, `beats.py`, `sfx_detect.py`, the content read
+   (`content_read.py`: Gemini only with the owner's yes for that run after the price, else `local` and you fill
+   it from the sheets; never scores), `track_elements.py` (each element's real speed curve, fitted to the
+   `motion-speeds` library), `font_id.py`; then watch and write
    `events.manual.json` (only what the measurements miss: a measured cut is never written again) and
    `creator.json` (`references/creator-mind.md`).
 4. **The style board (checkpoint 1), before any law.** Frames every 0.5 s and contact sheets,
@@ -178,7 +182,9 @@ Run `doctor.py --style <slug>` before planning; a missing `required` connection 
    (`owner_refs`, from "ref:" in a plan note) are the design target of their beats; captions first (`buildcheck.py captions-done`), beats in order (`start-beat`/`beat-done`),
    the first 2 non-a-roll beats compared with their picked frames (`compare`), AI beats animated from a
    passed still (`genprep.py animate`, the recipe's camera curve in code), then `checklist`, ticks,
-   one `draft` per round, `prove.py qa` on it, post ticks, `present`. Say plainly that a first draft is
+   one `draft` per round, `prove.py qa` on it, post ticks, `present`. Before the build: every move's curve
+   from the `motion-speeds` skill (the style's measured `speed_curves` first) and `speeds.py audit` on the
+   motion plan; on every draft: the `no-ai-slop` skill's `slop_check.py`, H flags fixed before the owner sees it. Say plainly that a first draft is
    60-70 % of the way. Load the HyperFrames skill first; follow `references/craft-rules.md` and
    `references/pitfalls.md`.
 
@@ -208,6 +214,9 @@ skill edits (never edited without a yes) and new ideas (learning-loop §9).
   artifact (stills on a private board are fine). Copy a style's logic, not anyone's assets.
 - Pages start private; the user decides whether to share them. Ask before anything paid
   (cloud transcription, image or 3D generation, stock).
+- A reference video goes to Gemini (`content_read.py gemini`) only with the owner's yes for that run, after
+  the price; without it the content read is local. Every model download is named with its size and licence
+  and asked first; a non-commercial model (CoTracker3) is never used for client work.
 - Never invent numbers, quotes, results or logos; mock screens are marked "להמחשה". No income
   or growth promises. Mark AI-generated people and voices as AI.
 

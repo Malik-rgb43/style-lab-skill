@@ -136,7 +136,11 @@ def load_analysis(d):
             if why:
                 raise BadInput(f"{d.name}: events.manual.json entry {k}: {why}")
     th = _read(d / "thumbs.json", None)
+    content = _read(d / "content.json", None)
+    elements = _read(d / "elements.json", None)
     return {"id": d.name, "measure": m, "motion": _read(d / "motion.json", None),
+            "content": content if isinstance(content, dict) and content.get("status") == "done" else None,
+            "elements": elements if isinstance(elements, dict) else None,
             "sound": _read(d / "sound.json", None), "look": _read(d / "look.json", None),
             "words": _read(d / "words.json", None),
             "manual": manual,
@@ -321,6 +325,8 @@ def layer_of(type_):
         return "text"
     if type_.startswith("sfx:"):
         return "sound"
+    if type_.startswith(("section:", "hook:", "content:")):
+        return "content"
     return "manual"
 
 
@@ -342,10 +348,44 @@ def measured_layers(analysis, words_ok=True):
         out.add("sound")
     if words_ok and word_events(analysis)[1] is None:
         out.add("word")
+    if isinstance(analysis.get("content"), dict):
+        out.add("content")
     return out
 
 
 MANUAL_DUP_S = 0.15
+CLAP_USE_P = 0.35
+
+
+def cuts_of(measure):
+    """The shot cuts of one measure.json: shots.py's model cuts ("cuts_model") when present, else the measured
+    cuts. Model cuts carry kind hard|gradual; gradual becomes the measured kind name "gradual"."""
+    m = measure if isinstance(measure, dict) else {}
+    cm = m.get("cuts_model")
+    if isinstance(cm, dict) and isinstance(cm.get("cuts"), list):
+        return [c for c in cm["cuts"] if isinstance(c, dict)]
+    return [c for c in m.get("cuts") or [] if isinstance(c, dict)]
+
+
+def content_events(analysis):
+    """Events of content.json (status done): the text hook (hook:text), each section start (section:<role>) and
+    the power words (content:power_word). Layer "content"."""
+    c = analysis.get("content") if isinstance(analysis.get("content"), dict) else None
+    if not c:
+        return []
+    ev = []
+    th = (c.get("hooks") or {}).get("text") if isinstance(c.get("hooks"), dict) else None
+    if isinstance(th, dict) and th.get("what") and _t(th.get("start")) is not None:
+        ev.append({"t": float(th["start"]), "kind": "content", "type": "hook:text", "src": "hook:text", "attrs": {}})
+    for k, s in enumerate(c.get("sections") or []):
+        if isinstance(s, dict) and _t(s.get("start")) is not None and s.get("role"):
+            ev.append({"t": float(s["start"]), "kind": "content", "type": f"section:{s['role']}", "src": f"sec:{k}",
+                       "attrs": {}})
+    for k, w in enumerate(c.get("power_words") or []):
+        if isinstance(w, dict) and _t(w.get("t")) is not None:
+            ev.append({"t": float(w["t"]), "kind": "content", "type": "content:power_word", "src": f"pw:{k}",
+                       "attrs": {"word": w.get("word")}})
+    return ev
 
 
 def events(analysis, words=True):
@@ -360,7 +400,7 @@ def events(analysis, words=True):
     dur_s). Consecutive samples of one box (gaps under 1 s) are one event. words=False skips word triggers."""
     ev = []
     m = analysis.get("measure") or {}
-    for k, c in enumerate(m.get("cuts") or []):
+    for k, c in enumerate(cuts_of(m)):
         t = _t(c.get("t")) if isinstance(c, dict) else None
         if t is not None:
             ev.append({"t": t, "kind": "visual", "type": "transition" if c.get("kind") == "gradual" else "cut",
@@ -397,10 +437,14 @@ def events(analysis, words=True):
         if new and not any(a <= t <= z for a, z in el_big):
             ev.append({"t": t, "kind": "visual", "type": "big_text", "src": f"box:{key}", "attrs": {}})
     so = analysis.get("sound") if isinstance(analysis.get("sound"), dict) else {}
+    clap = so.get("sfx_clap") if isinstance(so.get("sfx_clap"), list) else []
     for k, sf in enumerate(so.get("sfx") or []):
         t = _t(sf.get("t")) if isinstance(sf, dict) else None
         if t is not None:
-            ev.append({"t": t, "kind": "sound", "type": f"sfx:{sf.get('class_guess') or 'unknown'}",
+            cl = clap[k] if k < len(clap) and isinstance(clap[k], dict) else {}
+            name = cl.get("label") if _num(cl.get("p")) and cl["p"] >= CLAP_USE_P and cl.get("label") else None
+            name = (name or sf.get("class_guess") or "unknown").replace(" ", "_")
+            ev.append({"t": t, "kind": "sound", "type": f"sfx:{name}",
                        "src": f"sfx:{k}",
                        "attrs": {k2: sf[k2] for k2 in ("confidence", "level_vs_voice_db") if k2 in sf}})
     measured = [(x["t"], x["type"]) for x in ev]
@@ -411,6 +455,7 @@ def events(analysis, words=True):
                 continue  # already measured: a hand-written copy would count the same event twice
             ev.append({"t": t, "kind": "manual", "type": e["type"], "src": f"man:{k}",
                        "attrs": dict(e.get("attrs") or {}, **({"label": e["label"]} if e.get("label") else {}))})
+    ev.extend(content_events(analysis))
     if words:
         for k, w in enumerate(word_events(analysis)[0]):
             w["src"] = f"word:{k}"
@@ -540,6 +585,88 @@ def motion_eases(analyses, ids):
     return out
 
 
+def _element_moves(a):
+    """Moves of track_elements.py (elements.json, else motion.json elements_v2), read defensively."""
+    el = a.get("elements") if isinstance(a.get("elements"), dict) else None
+    lst = el.get("elements") if el else (a.get("motion") or {}).get("elements_v2") if isinstance(a.get("motion"),
+                                                                                              dict) else None
+    out = []
+    for e in lst or []:
+        if isinstance(e, dict):
+            out.extend(m for m in e.get("moves") or [] if isinstance(m, dict))
+    return out
+
+
+def speed_curves(analyses, ids):
+    """[{id, prop_counts, moves, share, seen_in, dur_f}] of the motion-speeds curves the element moves were fitted
+    to (track_elements.py), most used first: the style's real speed curves, per property."""
+    rows = {}
+    n = len(ids)
+    for i in ids:
+        for m in _element_moves(analyses[i]):
+            cid = m.get("speed_curve")
+            if not isinstance(cid, str) or not cid:
+                continue
+            r = rows.setdefault(cid, {"id": cid, "moves": 0, "props": {}, "videos": set(), "dur_f": []})
+            r["moves"] += 1
+            r["props"][m.get("prop") or "?"] = r["props"].get(m.get("prop") or "?", 0) + 1
+            r["videos"].add(i)
+            if _num(m.get("dur_f")):
+                r["dur_f"].append(m["dur_f"])
+    out = []
+    for r in sorted(rows.values(), key=lambda r: (-len(r["videos"]), -r["moves"], r["id"])):
+        out.append({"id": r["id"], "moves": r["moves"], "props": r["props"], "seen_in": len(r["videos"]),
+                    "share": round(len(r["videos"]) / n, 4) if n else 0.0, "dur_f": stat(r["dur_f"])})
+    return out[:20]
+
+
+def _elements_doc(a):
+    el = a.get("elements") if isinstance(a.get("elements"), dict) else None
+    if el:
+        return el
+    mo = a.get("motion") if isinstance(a.get("motion"), dict) else {}
+    return {"elements": mo.get("elements_v2") or []} if mo.get("elements_v2") else None
+
+
+def motion_craft(analyses, ids):
+    """What top edits do, from track_elements.py, one value per video (median over its moves or pairs):
+    blur_sharpness_drop of fast position moves (peak above 8 px per frame), arc_ratio of x+y paths,
+    linked_offset_f (frames between linked elements' starts), overlap_share, follow_through_f, custom_curve_share
+    (moves no library curve fits within 0.03) and depth_layers (most layers in one shot)."""
+    def per_video(fn):
+        return stat(_vals(analyses, ids, lambda a: fn(_elements_doc(a))), len(ids))
+
+    def moves(d):
+        return [m for e in d.get("elements") or [] if isinstance(e, dict) for m in e.get("moves") or []
+                if isinstance(m, dict)]
+
+    def blur(d):
+        v = [m["blur"]["sharpness_drop"] for m in moves(d) if isinstance(m.get("blur"), dict)
+             and _num(m["blur"].get("sharpness_drop")) and (m["blur"].get("peak_px_per_f") or 0) > 8]
+        return _median(v)
+
+    def arc(d):
+        return _median([x.get("arc_ratio") for e in d.get("elements") or [] for x in e.get("arcs") or []])
+
+    def link(key):
+        return lambda d: _median([x.get(key) for x in d.get("linked") or [] if isinstance(x, dict)])
+
+    def follow(d):
+        return _median([x.get("frames") for e in d.get("elements") or [] for x in e.get("follow_through") or []])
+
+    def custom(d):
+        mv = moves(d)
+        return round(sum(1 for m in mv if m.get("custom_curve")) / len(mv), 4) if mv else None
+
+    def layers(d):
+        dl = d.get("depth_layers")
+        return max((len(x.get("layers") or []) for x in dl), default=1) if isinstance(dl, list) else None
+    return {"blur_sharpness_drop": per_video(blur), "arc_ratio": per_video(arc),
+            "linked_offset_f": per_video(link("offset_f")), "overlap_share": per_video(link("overlap_share")),
+            "follow_through_f": per_video(follow), "custom_curve_share": per_video(custom),
+            "depth_layers": per_video(layers)}
+
+
 def look_value(a, key):
     """One video's value of a layers.look metric from its look.json (None when absent)."""
     lk = a.get("look") if isinstance(a.get("look"), dict) else None
@@ -586,7 +713,13 @@ def ref_metrics(layer, analyses, ids):
                 "duration_s": sp(_vals(A, ids, _dur)),
                 "unique_fps": sp(_vals(A, ids, lambda a: M(a)["cadence"]["unique_fps"])),
                 "a_roll_share": sp(_vals(A, ids, a_roll_share)),
-                "change_interval_s": sp(_vals(A, ids, change_interval_s))}
+                "change_interval_s": sp(_vals(A, ids, change_interval_s)),
+                "cuts_per_min_model": sp(_vals(A, ids, lambda a: _per_min(len(M(a)["cuts_model"]["cuts"]), _dur(a)))),
+                "hook_end_s": sp(_vals(A, ids, lambda a: a["content"]["spoken_hook"]["end"]
+                                       if a["content"]["spoken_hook"]["text"] else None)),
+                "power_words_per_min": sp(_vals(A, ids, lambda a: _per_min(len(a["content"]["power_words"]),
+                                                                           _dur(a)))),
+                "sections_per_min": sp(_vals(A, ids, lambda a: _per_min(len(a["content"]["sections"]), _dur(a))))}
     if layer == "look":
         return {k: sp(_vals(A, ids, lambda a, k=k: look_value(a, k))) for k in LOOK_METRICS}
     if layer == "sound":
@@ -595,6 +728,7 @@ def ref_metrics(layer, analyses, ids):
                 "sfx_level_vs_voice_db": sp(_vals(A, ids, lambda a: _median(
                     [s.get("level_vs_voice_db") for s in so(a)["sfx"]]))),
                 "bpm": sp(_vals(A, ids, lambda a: so(a)["music"]["bpm"])),
+                "bpm_model": sp(_vals(A, ids, lambda a: so(a)["beats_model"]["bpm"])),
                 "music_ducking_db": sp(_vals(A, ids, lambda a: so(a)["music"]["ducking_db"])),
                 "music_sections_per_min": sp(_vals(A, ids, lambda a: _per_min(len(so(a)["music"]["sections"]), _dur(a))
                                                    if so(a)["music"]["present"] else None)),
@@ -621,6 +755,8 @@ def build_layers(pack, analyses, ids, not_run):
             out[name] = {"source": "refs", "metrics": ref_metrics(name, analyses, ids)}
             if name == "motion":
                 out[name]["eases"] = motion_eases(analyses, ids)
+                out[name]["speed_curves"] = speed_curves(analyses, ids)
+                out[name]["craft"] = motion_craft(analyses, ids)
         elif src == "code":
             if not isinstance(tokens, dict):
                 raise BadInput(f"layer {name} has source code but tokens.json is missing (run code_tokens.py)")

@@ -74,7 +74,7 @@ def test_fresh_install(paths, capsys):
         assert (target / rel).is_file(), rel
     assert (target / "SKILL.md").read_bytes() == (REPO_ROOT / "SKILL.md").read_bytes()
     rec = json.loads((target / ".install.json").read_text(encoding="utf-8"))
-    assert rec["version"] == "2.1.0-rc.1"
+    assert rec["version"] == (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip()
     assert rec["backup"] is None
     assert set(rec) == {"version", "commit", "installed", "backup"}
     assert not (target / "tests").exists()

@@ -94,6 +94,47 @@ asks for them, and then only for the mechanics, on the cheaper model.
    vignette, sharpness and depth of field, tone curve, split toning, halation, chromatic
    aberration, letterbox, flicker, and the text finish (stroke, shadow, glow, fill).
 
+**Deep layer** (each step optional; `doctor.py` `[deep]` and `[gpu]` say what runs; the models are fetched once
+with `fetch_model.py <name> --yes` after the owner's yes, sizes and licences in `references/tools-and-fallbacks.md`):
+
+6. `shots.py <video> --out <pack>/analysis/<id>/shots.json --measure <measure.json>`: TransNetV2 cuts and
+   gradual transitions, frame-exact, on the GPU. Writes measure.json `cuts_model`; from then on the fingerprint,
+   the laws and track_elements use the model's cuts. Read its agreement line: cuts only one side found are
+   worth a look on the sheets.
+7. `stems.py <video> --out-dir <pack>/analysis/<id>/stems --sound <sound.json>`: the voice and the rest
+   (music + SFX) as two files (Mel-RoFormer, CPU, about 10 s per 8 s of audio).
+8. `beats.py <stems/rest.wav> --out <pack>/analysis/<id>/beats.json --sound <sound.json>`: beats, downbeats,
+   bpm and meter (Beat This!). `sfx_detect.py <stems/rest.wav> --sound <sound.json>`: each SFX of sound.json
+   named by listening (CLAP: whoosh, impact hit, riser, click, pop ...); the fingerprint uses the name when its
+   p is 0.35 or more. Without stems, feed both the video itself.
+9. **Content read** (what the video says and shows: sections hook/setup/body/payoff/cta, power words, the text,
+   visual and verbal hooks, an inventory, beats, a read of the frames with boxes, the type on screen with a font
+   guess, the moves a viewer notices). Two ways, both write `<pack>/analysis/<id>/content.json`:
+   - **Gemini (paid, the video leaves the machine):** only with the owner's yes for this run, after the price.
+     `content_read.py estimate <video> --fps 2` prints it; say it in one line in Hebrew ("קריאת התוכן של V01
+     ב-Gemini: כ-$0.03-0.09, הסרטון עולה לגוגל לקריאה אחת ונמחק. לאשר?"). Only on a yes:
+     `content_read.py gemini <video> --pack <pack> --id <id> --fps 2 --yes` (fps 2-5: 3-5 for fast edits).
+     A yes covers that run only; a batch gets one price for the batch and one yes.
+   - **Local (free, private, the default without a yes):** `content_read.py local <video> --pack <pack> --id <id>`
+     writes frames every 0.5 s and contact sheets to `analysis/<id>/content/`; you look at the sheets, read
+     words.json and fill content.json (set `status` to `done`).
+   Then `content_read.py check <pack>`. It describes and never scores: a judgement word ("strong", "good",
+   "effective") fails the check.
+10. `track_elements.py <video> --content <content.json> --measure <measure.json> --out
+    <pack>/analysis/<id>/elements.json --motion <motion.json>`: every element from the content read's boxes,
+    followed through its shot by its own points (camera taken out), x, y, scale, rotation and opacity per
+    frame, each move fitted to a bezier AND to the nearest measured curve of the `motion-speeds` skill
+    (`speed_curve`); when the nearest library curve is more than 0.03 off, the measured keys are kept as
+    `custom_curve` (motion-speeds format) and that is the curve to use. Each element also gets its full per-frame
+    curves, motion blur at peak speed (`blur`), the bow of its path (`arcs`), its parallax against the camera and
+    its follow-through; across elements, `depth_layers` and `linked` (the offsets and overlap between elements that
+    move together). Without content.json, `--measure` seeds from the big text boxes. The fingerprint lists the
+    curves under motion `speed_curves` and the rest under motion `craft` (blur drop, arc ratio, linked offset in
+    frames, overlap share, follow-through frames, custom-curve share, depth layers).
+11. `font_id.py <video> --content <content.json> --measure <measure.json> --out <pack>/analysis/<id>/fonts.json
+    [--fonts-dir <brand fonts>]`: each text style's crop ranked against the fonts on the machine, beside the
+    content read's font guess. A font without the language's glyphs is never chosen.
+
 Then **you watch**. Open the sheets of each video and write `<pack>/analysis/<id>/events.manual.json`:
 `[{t, type, label, attrs}]` with what only a viewer sees: props, the kind of B-roll, metaphors,
 a reveal, a joke, a real person or outlet on screen. One event per moment, with its time. Fix a
@@ -101,7 +142,8 @@ wrong automatic count by saying so in `attrs.note`; never edit the measured file
 
 Then write the creator's mind for each video, `<pack>/analysis/<id>/creator.json`, following
 `references/creator-mind.md` (the visual ideas first: the line, the message, how it became a
-picture and why). `creator.py check <pack>` validates every file.
+picture and why). `creator.py candidates <pack> <id>` lists the device times and, with a filled content.json,
+the sections, power words, beats and hooks as a draft of `story`. `creator.py check <pack>` validates every file.
 
 **Then the board (checkpoint 1)**, before any law: the callouts use the A2 numbers, and the owner's notes
 on the board decide what the laws look for. Start it with the constants (layout, type, colour,
@@ -139,6 +181,9 @@ used (which kind of line). Wait for the owner's yes.
   --name N --source S --licence L --why W`. This writes `ASSETS.md`. No licence, no use.
 - Fonts in the references: `font_match.py <crop.png> --text "<the words>" --fonts-dir <dir>` gives
   `{bidi, skipped_no_glyphs, results}`. A font without the language's glyphs is skipped, never chosen.
+- The grade: `lut_fit.py --ref refs/V01.mp4 --ref refs/V02.mp4 --source <the owner's raw clip> --out
+  <pack>/grade.cube --report <pack>/grade.json` fits a 3D LUT that moves our footage's tone curve and per-band
+  colour (split toning) onto the references'. Log it as an asset; check a still beside a reference before use.
 - `assets_log.py requires <pack>` proposes the style's connections; record the real ones with
   `styles.py require <slug> --name N --why W --level required|recommended [--fallback F]`.
 
@@ -196,7 +241,7 @@ Keep each one to a few lines; numbers, not adjectives.
 |---|---|---|
 | A0 | "מה לקחתי מהשיחה": the list | "נכון? חסר משהו?" |
 | A1 | how many videos, family vs contrast, what will not run | "אלה הסרטונים של הסגנון?" |
-| A2 | per video: cuts/min, moves, SFX, music yes/no, one sheet | only if a count looks wrong |
+| A2 | per video: cuts/min, moves, SFX, music yes/no, one sheet; the price of a Gemini content read | only if a count looks wrong; a yes per Gemini run |
 | A3 | the top laws in plain words with their numbers ("אחרי מספר, תוך 0.4 ש', כרטיס גדול: 11 מתוך 14") | "יש פה משהו שהוא לא הסגנון?" |
 | A5 | what to connect per recipe, and the price of one test each | "לאשר בדיקה?" |
 | A7 | hold-out F1 and timing error, the 3 moments, the graph, 3 cover frames | "מאשר שהסגנון מוכן? איזה פריים לשער?" |

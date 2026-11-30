@@ -27,7 +27,7 @@ so group by note. The map is saved in `~/.claude/style-lab/capabilities.json` (s
 `references/store-schema.md`); a later local run keeps the session block.
 
 Stages in the map (`STAGES` in `doctor.py`) and their Hebrew names for the table:
-`train` אימון, `train_profile` פרופיל, `motion` תנועה, `ideas` בנק רעיונות, `cut` חיתוך (Hebrew), `cut_other_languages` חיתוך בשפות אחרות, `frames` פריימים, `build` בנייה, `3d`
+`train` אימון, `train_profile` פרופיל, `deep` ניתוח עמוק, `content_cloud` קריאת תוכן בענן (paid), `motion` תנועה, `ideas` בנק רעיונות, `cut` חיתוך (Hebrew), `cut_other_languages` חיתוך בשפות אחרות, `frames` פריימים, `build` בנייה, `3d`
 תלת-ממד, `cloud_asr` תמלול בענן (paid), `publish` פרסום. Show the user one short Hebrew table:
 per stage what will be used, what is missing (and the hint to add it), and what costs money
 (cloud ASR, Higgsfield or other generation credits, paid image models, stock). Every later step
@@ -50,6 +50,42 @@ serves is skipped and listed under `not_run`.
 | fontTools + Pillow | optional | `font_match.py` and the glyph checks of `lang.py adapt` do not run |
 | faster-whisper | optional | no local transcript: word laws and the pace are `not_run` (or use the cloud route) |
 | demucs (`sound_events.py --allow-download`, with a yes) | optional | SFX and tempo are read on the mix |
+
+## Deep analysis (stage A2 steps 6-11) and the GPU
+The `deep` stage of `doctor.py` lists these; each one is optional, and without it the step is skipped and said.
+
+**The GPU (`gpu.py`).** ONNX models run on the GPU through DirectML (Windows, any DirectX 12 GPU: AMD, Intel,
+NVIDIA) inside a separate venv, `<store>/venvs/gpu` (onnxruntime-directml, numpy, opencv-python-headless). It is
+separate because the system Python's onnxruntime (CPU) is used by other tools and the two packages cannot share
+an environment; never install onnxruntime-directml into the system Python. ROCm is not used: its Windows build
+lists only some Radeons. `gpu.py check` says what there is; `gpu.py create --yes` (about 120 MB, after a yes)
+builds it. The model scripts re-run themselves inside the venv when it gives a GPU (`STYLE_LAB_NO_GPU=1` keeps
+them on the CPU). `doctor.py` prints a `[gpu]` line first.
+
+| Step | Script | Model (`fetch_model.py <name> --yes`) | Size, licence | Without it |
+|---|---|---|---|---|
+| shot boundaries | `shots.py` | `transnetv2`: TransNetV2 (soCzech), ONNX by elya5 | 31 MB, MIT | the measured cuts of `measure_video.py` |
+| voice / rest stems | `stems.py` | `mel_roformer`: Mel-Band RoFormer vocals (KimberleyJSN), ONNX by audiojs | 464 MB, MIT | `sound_events.py --allow-download` (demucs) or the mix |
+| beats, downbeats | `beats.py` | `beat_this`: Beat This! final0 (CPJKU), ONNX by musetric | 191 MB, MIT | sound_events.py's tempo |
+| SFX names | `sfx_detect.py` | `clap`: LAION CLAP htsat-unfused, ONNX by Xenova (+ `pip install tokenizers`) | 163 MB, Apache-2.0 | sound_events.py's rule-based class_guess |
+| element motion | `track_elements.py` | none (OpenCV); the speed fit reads the `motion-speeds` skill | - | `track_motion.py` elements only |
+| content read | `content_read.py` | Gemini (paid, per-run yes, `GEMINI_API_KEY`) or Claude on the sheets (free) | about $0.03-0.10 per short reel | - |
+| fonts | `font_id.py` | none (font_match.py over the fonts on the machine) | - | `font_match.py` by hand |
+| grade LUT | `lut_fit.py` | none | - | the look.json numbers by hand |
+
+Every model is pinned in `fetch_model.py` by size and sha256 and recorded in `<store>/models/MODELS.md` with its
+source and licence; a changed upstream file fails the check and leaves nothing behind. Tell the owner the size and
+licence and ask before each download.
+
+Notes:
+- `stems.py` runs on the CPU by default: DirectML hung an 8 GB Radeon on its 464 MB graph (the driver resets, the
+  screen can flicker). `STYLE_LAB_STEMS_GPU=1` tries the GPU and falls back to the CPU on a failure.
+- **CoTracker3** (dense point tracking, Meta) is pinned (`fetch_model.py cotracker3`, 102 MB) but not wired, and
+  its licence is **CC-BY-NC 4.0: non-commercial use only**. Do not use it for paid client work; the default
+  tracker is OpenCV.
+- **Gemini content read:** the reference video is uploaded to Google for one call and deleted after it. It runs
+  only with `--yes`, and `--yes` is given only after the owner saw `content_read.py estimate` for that run and
+  said yes. The price comes from Google's pricing page (date in the script); say it is an estimate.
 
 ## Required
 - **ffmpeg / ffprobe** on PATH: frames, cuts, proxies, audio. Nothing works without it.

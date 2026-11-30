@@ -43,21 +43,29 @@ STAGES = {
     "build": ["node", "hyperframes", "ffmpeg"],
     "3d": ["blender"],
     "cloud_asr": ["RUNPOD_API_KEY", "RUNPOD_ENDPOINT_ID"],
+    "deep": ["ffmpeg", "numpy"],
+    "content_cloud": ["GEMINI_API_KEY"],
     "publish": ["gh"],
 }
-PAID_STAGES = {"cloud_asr"}
+PAID_STAGES = {"cloud_asr", "content_cloud"}
 # Entries a stage works without: "recommended" (results are thinner without it) and "optional"
 # (one measurement is skipped and reported as not_run). Neither counts as missing.
 STAGE_EXTRAS = {
     "train_profile": {"optional": ["instaloader"]},
     "train": {"recommended": ["cv2"],
               "optional": ["librosa", "fontTools", "PIL", "ocr", "faster_whisper", "model_yunet"]},
+    "deep": {"recommended": ["gpu", "onnxruntime"],
+             "optional": ["model_transnetv2", "model_beat_this", "model_mel_roformer", "model_clap", "tokenizers",
+                          "cv2", "PIL"]},
 }
+# Deep-analysis models (fetch_model.py names): presence by size only, never hashed or loaded here.
+DEEP_MODELS = {"model_transnetv2": "transnetv2", "model_beat_this": "beat_this", "model_mel_roformer": "mel_roformer",
+               "model_clap": "clap"}
 YUNET_FILE = "face_detection_yunet_2023mar.onnx"
 
 BINARIES = ["ffmpeg", "ffprobe", "node", "blender", "yt-dlp", "gh"]
 MODULES = ["numpy", "cv2", "torch", "torchaudio", "transformers", "faster_whisper", "PIL", "librosa", "fontTools",
-           "instaloader"]
+           "instaloader", "onnxruntime", "tokenizers"]
 # Precise cut models: presence in the cache only (same rule as align.py); a model is never loaded here.
 MODELS = {
     "model_wav2vec2_he": ("hf", "imvladikon/wav2vec2-large-xlsr-53-hebrew"),
@@ -65,7 +73,7 @@ MODELS = {
     "model_mms_fa": ("mms", ""),
     "model_whisper_multi": ("hf", "mobiuslabsgmbh/faster-whisper-large-v3-turbo"),
 }
-ENV_KEYS = ["RUNPOD_API_KEY", "RUNPOD_ENDPOINT_ID"]
+ENV_KEYS = ["RUNPOD_API_KEY", "RUNPOD_ENDPOINT_ID", "GEMINI_API_KEY"]
 
 HINTS = {
     "ffmpeg": "winget install Gyan.FFmpeg / brew install ffmpeg",
@@ -92,6 +100,17 @@ HINTS = {
     "model_whisper_he": "Hebrew check ASR, about 1.6 GB: run check_cut.py with --allow-download after the user says yes",
     "model_mms_fa": "aligner for other languages (torchaudio MMS_FA), about 1.2 GB: run align.py --lang en with --allow-download after the user says yes",
     "model_whisper_multi": "check ASR for other languages (large-v3-turbo), about 1.6 GB: run check_cut.py with --allow-download after the user says yes",
+    "onnxruntime": "pip install onnxruntime (CPU; the GPU runs in the separate gpu venv, see gpu)",
+    "tokenizers": "pip install tokenizers (CLAP labels in sfx_detect.py)",
+    "gpu": "the DirectML venv for ONNX models on the GPU: python scripts/gpu.py create --yes after the user says yes "
+           "(about 120 MB; the models then run on the CPU without it)",
+    "model_transnetv2": "TransNetV2 shot boundaries, 31 MB, MIT: python scripts/fetch_model.py transnetv2 --yes "
+                        "after the user says yes",
+    "model_beat_this": "Beat This! beats, 191 MB, MIT: python scripts/fetch_model.py beat_this --yes after a yes",
+    "model_mel_roformer": "Mel-RoFormer voice stem, 464 MB, MIT: python scripts/fetch_model.py mel_roformer --yes "
+                          "after a yes",
+    "model_clap": "CLAP SFX labels, 163 MB, Apache-2.0: python scripts/fetch_model.py clap --yes after a yes",
+    "GEMINI_API_KEY": "set the GEMINI_API_KEY environment variable (paid content read; per-run yes and price first)",
     "RUNPOD_API_KEY": "set the RUNPOD_API_KEY environment variable (paid cloud ASR)",
     "RUNPOD_ENDPOINT_ID": "set the RUNPOD_ENDPOINT_ID environment variable (paid cloud ASR)",
 }
@@ -251,6 +270,20 @@ def check_yunet():
             "hint": "" if ok else HINTS["model_yunet"]}
 
 
+def check_deep_model(name):
+    import fetch_model
+    ok = fetch_model.is_present(DEEP_MODELS[name])
+    return {"ok": ok, "version": "", "path": str(fetch_model.target(DEEP_MODELS[name])) if ok else "",
+            "note": "" if ok else "not downloaded", "hint": "" if ok else HINTS[name]}
+
+
+def check_gpu():
+    import gpu
+    s = gpu.status()
+    return {"ok": s["ok"], "version": s.get("version", ""), "path": s.get("python", ""),
+            "providers": s.get("providers", []), "note": s.get("note", ""), "hint": HINTS["gpu"] if not s["ok"] else ""}
+
+
 def check_env(name):
     ok = bool(os.environ.get(name))  # presence only, the value is never stored
     return {"ok": ok, "version": "", "hint": "" if ok else HINTS[name]}
@@ -267,11 +300,14 @@ def collect_local(deep=False):
         tasks[n] = (check_model, n)
     tasks["ocr"] = (check_ocr,)
     tasks["model_yunet"] = (check_yunet,)
+    tasks["gpu"] = (check_gpu,)
+    for n in DEEP_MODELS:
+        tasks[n] = (check_deep_model, n)
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
         futs = {k: ex.submit(*v) for k, v in tasks.items()}
         res = {k: f.result() for k, f in futs.items()}
     local = {"python": {"ok": True, "version": sys.version.split()[0], "path": sys.executable, "hint": ""}}
-    for n in BINARIES + ["hyperframes"] + MODULES + ENV_KEYS + list(MODELS) + ["ocr", "model_yunet"]:
+    for n in BINARIES + ["hyperframes"] + MODULES + ENV_KEYS + list(MODELS) + ["ocr", "model_yunet", "gpu"] +             list(DEEP_MODELS):
         local[n] = res[n]
     return local
 
@@ -308,6 +344,11 @@ def run_checks(deep=False):
 
 def print_table(data):
     local = data["local"]
+    g = local.get("gpu") or {}
+    if g.get("ok"):
+        print(f"[gpu]  ✓ DirectML  ({', '.join(g.get('providers') or [])})")
+    else:
+        print(f"[gpu]  אין GPU ({g.get('note') or 'not checked'})  ->  {g.get('hint', '')}")
     for stage, s in data["stages"].items():
         paid = "  (בתשלום)" if s["paid"] else ""
         print(f"[{stage}]{paid}")
@@ -334,7 +375,8 @@ ALIASES = {
     "stock_footage": ["pexels", "pixabay"],
 }
 # Names that cost money when used (generators and cloud ASR); tokens are matched whole.
-PAID_NAMES = {"image_generator", "video_generator", "cloud_asr", "runpod_api_key", "runpod_endpoint_id"}
+PAID_NAMES = {"image_generator", "video_generator", "cloud_asr", "runpod_api_key", "runpod_endpoint_id",
+              "content_cloud", "gemini_api_key"}
 PAID_TOKENS = {"higgsfield", "seedance", "kling", "veo", "sora", "runway", "hailuo", "midjourney",
                "seedream", "imagen", "firefly", "runpod", "elevenlabs", "suno"}
 

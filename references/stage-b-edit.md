@@ -200,6 +200,15 @@ pick, a motion pick before the frames pick, and one concept on two beats.
    real source, a stock site, a generation in the cost gate) and its licence. Log each with
    `assets_log.py add` and in `SOURCES.md`. Anything you cannot find or license is asked for in one
    message, never invented or replaced silently.
+0b. **Speeds before the build.** Every move of the plan gets its curve from the `motion-speeds` skill
+   (`python <motion-speeds>/scripts/speeds.py match|duration|export`): first the style's own measured curves
+   (fingerprint motion `speed_curves`, from `track_elements.py`; a move kept as `custom_curve` in elements.json
+   is exported as those keys), then the library. Match the style's motion `craft` numbers too: motion blur where
+   its fast moves blur, the offset in frames and the overlap between elements that move together, arcs on x+y
+   moves, follow-through frames and the number of depth layers. Write the moves to a motion
+   plan and run `python <motion-speeds>/scripts/speeds.py audit plan.json`; fix every tell it lists before
+   building (one ease everywhere, equal lengths, even staggers, accelerating entrances). Without the skill,
+   follow craft-rules and say the audit did not run.
 1. Captions for the whole video first, then `buildcheck.py captions-done <project>`.
 2. Per beat in plan order: `buildcheck.py start-beat <project> --beat N`, build it,
    `buildcheck.py beat-done <project> --beat N [--snippet build/bN.html --params params.json]` (a
@@ -212,7 +221,13 @@ pick, a motion pick before the frames pick, and one concept on two beats.
    camera layer in HyperFrames.
 5. `buildcheck.py checklist <project>`, tick each item after checking it (`tick --phase pre --n K`),
    then `buildcheck.py draft <project> --file <mp4>` (one per round), then
-   `prove.py qa <pack> --build <draft>`, the post ticks, then `buildcheck.py present <project>`.
+   `prove.py qa <pack> --build <draft>`, then the AI-tell check of the `no-ai-slop` skill on EVERY draft:
+   `python <no-ai-slop>/scripts/slop_check.py <draft> --md <project>/renders/slop.md --out
+   <project>/renders/slop.json`. Fix every H (high) flag before the draft is shown; an M flag is fixed or
+   explained in one line (a deliberate choice); then the look tells of its `TELLS.md` by eye on a contact sheet.
+   To check a move's real speed, feed its x/y per frame (slop.json `moves`, or `track_elements.py` on the
+   draft) to `speeds.py fit`: the nearest curve should be the one the plan chose. Then the post ticks, then
+   `buildcheck.py present <project>`.
 
 ### B6. Review rounds
 As in `references/review-loop.md` and the learning loop; `buildcheck.py next-round <project>` at the

@@ -23,7 +23,9 @@ reinstalling the skill never wipes a style, a client or a setting:
                                 are looked up; managed by `cutlang.py lexicon add|list`
   brand.md                      optional: the user's own default brand
   lang/<code>.json              a language profile that overrides the built-in one (`lang.py add`)
-  models/                       small model files fetched with a yes (`fetch_model.py`), e.g. YuNet
+  models/                       model files fetched with a yes (`fetch_model.py`): YuNet, transnetv2.onnx,
+                                mel-roformer.fp16.onnx, beat_this/, clap/; MODELS.md = source, licence, sha256
+  venvs/gpu/                    the DirectML venv (`gpu.py create`): onnxruntime-directml, numpy, opencv
 ```
   projects.json                 every edit project {id, title, path, style, client, stage, status, clip, last_draft}
   prices.json                   {"version": 1, "prices": {"tool|model|unit": {cost, currency, unit, source, date}}}
@@ -42,6 +44,15 @@ Nothing in the skill folder holds user data. Footage, builds and renders stay in
 ~/.claude/skills/style-<slug>/SKILL.md   the generated style skill
 ```
 `refs/` videos are local study copies, never published.
+
+**Analysis folder** `<pack>/analysis/<id>/` (stage A2): `words.json`, `measure.json` (+ `cuts_model` from
+shots.py), `motion.json` (+ `elements_v2`), `sound.json` (+ `stems`, `beats_model`, `sfx_clap`), `look.json`,
+`events.manual.json`, `creator.json`, and from the deep layer: `shots.json` (shots/1), `stems/voice.wav`,
+`stems/rest.wav`, `stems/stems.json` (stems/1), `beats.json` (beats/1), `content.json` (content/1: source
+gemini|claude, status to_fill|done, format, captions, sections, power_words, spoken_hook, hooks, inventory, beats,
+frames, type, motion_notes, cost; never a score), `content/` (frames and sheets of a local read),
+`elements.json` (elements/1), `fonts.json` (fonts/1). The pack may hold `grade.cube` and `grade.json` (grade/1)
+from lut_fit.py.
 
 **Edit project files** (stage B, `references/stage-b-edit.md`; all created on first use):
 

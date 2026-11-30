@@ -54,6 +54,14 @@ page). Keep the page's `<title>` as the style or clip name ("Paper Explainer Sty
   paste back. Edits are kept in the viewer's browser only, so the paste is how they reach
   Claude: apply them to `board.json` and republish to the same URL.
 
+**From the deep layer (A2 steps 6-11), when it ran:** the callouts take the content read's boxes
+(`content.json` frames, kind and label) instead of eyeballed spots; each category's "why · animations" names the
+measured speed curves of its elements (`elements.json` `speed_curve`, e.g. "כרטיס נכנס ב-back.out-1.7, 14 פריימים")
+and "why · when" draws on the content read's sections and hooks (which kind of line the scene type sits on). Add
+a tokens line for the fonts `font_id.py` found (the closest open font per text style, beside the guess) and, when
+`lut_fit.py` ran, the grade (one still before and after the LUT). The board never shows a score: the content read
+describes.
+
 Thumbs: `ffmpeg -ss <t> -i refs/V01.mp4 -frames:v 1 -vf scale=360:-2 -q:v 3 board/thumbs/V01-A01.jpg`
 (the library's `still.png` scaled down works too). A publish takes at most 255 files; publish
 more in several calls to the same `url`.

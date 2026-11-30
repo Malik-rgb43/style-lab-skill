@@ -27,7 +27,8 @@ only: synth computes every gap from the device times and the video's duration.
 
 Usage:
   creator.py check <pack>                       validate every analysis/<id>/creator.json
-  creator.py candidates <pack> <id>             candidate device times (cuts, jumps, sfx, big text), JSON
+  creator.py candidates <pack> <id>             candidate device times (cuts, jumps, sfx, big text; with a filled
+                                                content.json also sections, power words, beats and the hooks), JSON
   creator.py merge-rules <pack> [--kind rules|never|pattern|promise|device|all] [--apply map.json]
                                                 near-duplicate wordings (token Jaccard >= 0.6) of rules of thumb,
                                                 never-do items, patterns, audience promises or hook devices;
@@ -925,9 +926,11 @@ def ideate(mind, line, message_type, used=None):
 
 # ---------------------------------------------------------------- retention candidates
 
-def candidates(measure, sound=None):
+def candidates(measure, sound=None, content=None):
     """Candidate device times for Claude to classify: cuts and jump cuts (with the shot length before them
-    against the median shot), sfx, and big text (h_pct >= 8, consecutive samples of one box merged)."""
+    against the median shot), sfx, and big text (h_pct >= 8, consecutive samples of one box merged). With a
+    content.json (content_read.py), also the section starts, the text hook, the power words and the beats, each
+    with its words, and the content read's hooks as a block: a draft for story.structure and story.hook."""
     m = measure if isinstance(measure, dict) else {}
     shots = [s.get("dur_s") for s in m.get("shots") or [] if isinstance(s, dict) and _num(s.get("dur_s"))]
     med = stat(shots)["median"]
@@ -960,9 +963,26 @@ def candidates(measure, sound=None):
         last[key] = b["t"]
         if new:
             out.append({"t": round(float(b["t"]), 3), "source": "big_text", "h_pct": b["h_pct"]})
+    c = content if isinstance(content, dict) else {}
+    for s in c.get("sections") or []:
+        if isinstance(s, dict) and _num(s.get("start")):
+            out.append({"t": round(float(s["start"]), 3), "source": "section", "role": s.get("role"),
+                        "words": s.get("text", ""), "job": s.get("job", "")})
+    for w in c.get("power_words") or []:
+        if isinstance(w, dict) and _num(w.get("t")):
+            out.append({"t": round(float(w["t"]), 3), "source": "power_word", "word": w.get("word"),
+                        "why": w.get("why", "")})
+    for b in c.get("beats") or []:
+        if isinstance(b, dict) and _num(b.get("start")):
+            out.append({"t": round(float(b["start"]), 3), "source": "beat", "what": b.get("what", "")})
     out.sort(key=lambda d: (d["t"], d["source"]))
     v = m.get("video") if isinstance(m.get("video"), dict) else {}
-    return {"duration_s": v.get("duration_s"), "median_shot_s": med, "candidates": out,
+    extra = {}
+    if c:
+        extra["content"] = {"source": c.get("source"), "format": c.get("format", ""), "hooks": c.get("hooks"),
+                            "spoken_hook": c.get("spoken_hook"), "inventory": c.get("inventory"),
+                            "motion_notes": c.get("motion_notes") or []}
+    return {**extra, "duration_s": v.get("duration_s"), "median_shot_s": med, "candidates": out,
             "device_shot_ratio": list(DEVICE_SHOT_RATIO),
             "rule": "a device resets attention beyond the style's normal cutting rhythm. A cut is a device only when "
                     f"its shot is under {DEVICE_SHOT_RATIO[0]}x or over {DEVICE_SHOT_RATIO[1]}x the median shot "
@@ -1248,7 +1268,9 @@ def cmd_candidates(a):
     m = _read(d / "measure.json")
     if not isinstance(m, dict):
         raise BadInput(f"{a.id}: measure.json missing or not an object (run measure_video.py first)")
-    _dump({"id": a.id, **candidates(m, _read(d / "sound.json"))})
+    ct = _read(d / "content.json")
+    ct = ct if isinstance(ct, dict) and ct.get("status") == "done" else None
+    _dump({"id": a.id, **candidates(m, _read(d / "sound.json"), ct)})
     return 0
 
 

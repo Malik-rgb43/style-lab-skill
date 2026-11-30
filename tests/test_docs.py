@@ -34,8 +34,12 @@ def test_every_script_documented():
     assert missing == []
 
 
+# scripts of the global skills the docs point at (motion-speeds, no-ai-slop); not part of this repo
+EXTERNAL_SCRIPTS = {"speeds.py", "slop_check.py"}
+
+
 def test_documented_scripts_exist():
-    names = {p.name for p in REPO_ROOT.rglob("*.py") if ".git" not in p.parts}
+    names = {p.name for p in REPO_ROOT.rglob("*.py") if ".git" not in p.parts} | EXTERNAL_SCRIPTS
     for f in _md_files():
         for n in set(re.findall(r"(?<![\w.-])([a-z_][a-z0-9_]*\.py)\b",f.read_text(encoding="utf-8"))):
             assert n in names, f"{f.name} names {n}, which does not exist"
