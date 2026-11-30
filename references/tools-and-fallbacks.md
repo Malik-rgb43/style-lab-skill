@@ -68,6 +68,11 @@ them on the CPU). `doctor.py` prints a `[gpu]` line first.
 | voice / rest stems | `stems.py` | `mel_roformer`: Mel-Band RoFormer vocals (KimberleyJSN), ONNX by audiojs | 464 MB, MIT | `sound_events.py --allow-download` (demucs) or the mix |
 | beats, downbeats | `beats.py` | `beat_this`: Beat This! final0 (CPJKU), ONNX by musetric | 191 MB, MIT | sound_events.py's tempo |
 | SFX names | `sfx_detect.py` | `clap`: LAION CLAP htsat-unfused, ONNX by Xenova (+ `pip install tokenizers`) | 163 MB, Apache-2.0 | sound_events.py's rule-based class_guess |
+| element masks | `masks.py` | `sam2`: SAM 2.1 hiera-tiny (Meta), ONNX by onnx-community | 155 MB, Apache-2.0 | boxes only |
+| depth, depth of field, z-order | `depth.py` | `depth_anything`: Depth Anything V2 Small, ONNX by onnx-community | 99 MB, Apache-2.0 (Small only; Base/Large are non-commercial) | parallax factors of track_elements only |
+| factors outside + inside | `decompose.py` | none (reads every analysis file) | - | the files one by one |
+| draft against the style | `compare_draft.py` | the same tools as the references | - | `prove.py qa` (motion only) |
+| SFX / music by ear in the owner's libraries | `sfx_match.py` | `clap` (above) | - | choose by file name |
 | element motion | `track_elements.py` | none (OpenCV); the speed fit reads the `motion-speeds` skill | - | `track_motion.py` elements only |
 | content read | `content_read.py` | Gemini (paid, per-run yes, `GEMINI_API_KEY`) or Claude on the sheets (free) | about $0.03-0.10 per short reel | - |
 | fonts | `font_id.py` | none (font_match.py over the fonts on the machine) | - | `font_match.py` by hand |

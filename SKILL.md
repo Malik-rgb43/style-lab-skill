@@ -103,7 +103,9 @@ The full procedure, with every command, is `references/stage-a-train.md`. In sho
    `[deep]` has it: `shots.py` (model cuts), `stems.py`, `beats.py`, `sfx_detect.py`, the content read
    (`content_read.py`: Gemini only with the owner's yes for that run after the price, else `local` and you fill
    it from the sheets; never scores), `track_elements.py` (each element's real speed curve, fitted to the
-   `motion-speeds` library), `font_id.py`; then watch and write
+   `motion-speeds` library), `font_id.py`, `masks.py` (SAM 2 shapes), `depth.py` (layers, focus, z-order), then
+   `decompose.py <pack> --all`: every video broken into factors, each from the outside (what the viewer gets and
+   why) and the inside (how it is made); read FACTORS.md before the board; then watch and write
    `events.manual.json` (only what the measurements miss: a measured cut is never written again) and
    `creator.json` (`references/creator-mind.md`).
 4. **The style board (checkpoint 1), before any law.** Frames every 0.5 s and contact sheets,
@@ -184,7 +186,9 @@ Run `doctor.py --style <slug>` before planning; a missing `required` connection 
    passed still (`genprep.py animate`, the recipe's camera curve in code), then `checklist`, ticks,
    one `draft` per round, `prove.py qa` on it, post ticks, `present`. Before the build: every move's curve
    from the `motion-speeds` skill (the style's measured `speed_curves` first) and `speeds.py audit` on the
-   motion plan; on every draft: the `no-ai-slop` skill's `slop_check.py`, H flags fixed before the owner sees it. Say plainly that a first draft is
+   motion plan; on every draft: `compare_draft.py measure` + `compare` (the draft measured like the references,
+   every number off the style listed) and the `no-ai-slop` skill's `slop_check.py`, H flags fixed before the
+   owner sees it. In B7, `sfx_match.py` picks library files that sound like the reference's SFX. Say plainly that a first draft is
    60-70 % of the way. Load the HyperFrames skill first; follow `references/craft-rules.md` and
    `references/pitfalls.md`.
 

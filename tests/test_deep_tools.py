@@ -301,6 +301,125 @@ def test_fingerprint_motion_craft():
     assert c["linked_offset_f"]["median"] == 4 and c["depth_layers"]["median"] == 2
 
 
+# ---------------------------------------------------------------- masks, depth, decompose, compare, sfx_match
+
+def test_masks_sample_times_and_box_at():
+    import masks
+    el = {"id": "e", "track": {"t0": 1.0, "t1": 2.0, "fps": 10.0, "boxes": [[0.1 * k, 0, 0.1, 0.1] for k in range(11)],
+                               "scale": [1.0] * 11},
+          "moves": [{"t0": 1.2, "t1": 1.6, "peak_at": 0.5}]}
+    ts = masks.sample_times(el, 0.25)
+    assert ts[0] == 1.0 and ts[-1] == 2.0 and 1.4 in ts and 1.6 in ts
+    assert masks.box_at(el, 1.3)[0] == pytest.approx(0.3)
+    assert masks.box_at(el, 9.0)[0] == pytest.approx(1.0)
+
+
+def test_masks_needs_model(home, tmp_path):
+    import masks
+    assert masks.main(["v.mp4", "--elements", "e.json", "--out", str(tmp_path / "m.json")]) == 3
+
+
+def test_depth_layers_and_dof():
+    import depth
+    assert depth.input_size(1920, 1080) == (924, 518)
+    dn = np.concatenate([np.full(5000, 0.1), np.full(3000, 0.5), np.full(2000, 0.9)])
+    ls = depth.layers(dn)
+    assert len(ls) == 3 and ls[0]["depth"] > ls[-1]["depth"]
+    assert len(depth.layers(np.full(10000, 0.5))) == 1
+    rng = np.random.default_rng(0)
+    gray = np.zeros((128, 128), np.uint8)
+    dn2 = np.zeros((128, 128), np.float32)
+    gray[:, :64] = (rng.random((128, 64)) * 255).astype(np.uint8)   # sharp, near
+    dn2[:, :64] = 0.9
+    gray[:, 64:] = 120 + (rng.random((128, 64)) * 6).astype(np.uint8)  # soft, far
+    dn2[:, 64:] = 0.1
+    ratio, focus = depth.dof(gray, dn2)
+    assert focus == pytest.approx(0.9) and ratio is not None and ratio < 0.4
+
+
+def test_depth_needs_model(home, tmp_path):
+    import depth
+    assert depth.main(["v.mp4", "--out", str(tmp_path / "d.json")]) == 3
+
+
+def _analysis(tmp_path):
+    d = tmp_path / "pack" / "analysis" / "V01"
+    d.mkdir(parents=True)
+    (d / "measure.json").write_text(json.dumps({
+        "video": {"duration_s": 6.0, "fps": 30.0}, "cuts": [{"t": 2.0, "kind": "hard"}, {"t": 4.0, "kind": "hard"}],
+        "shots": [{"t0": 0.0, "palette": [{"hex": "#111111"}]}]}))
+    (d / "beats.json").write_text(json.dumps({"beats": [0.5, 1.0, 2.02, 3.0, 4.5], "bpm": 120}))
+    (d / "words.json").write_text(json.dumps({"words": [{"w": "hi", "s": 3.95}]}))
+    (d / "content.json").write_text(json.dumps({"status": "done", "format": "talking head",
+                                                "sections": [{"role": "hook", "start": 0, "end": 2, "text": "hi"}],
+                                                "beats": [{"what": "a card slides in", "start": 2.1, "end": 3}],
+                                                "power_words": [{"word": "free", "t": 4.2}], "frames": []}))
+    (d / "elements.json").write_text(json.dumps({"elements": [
+        {"id": "c0", "label": "card", "kind": "graphic", "t0": 2.1, "t1": 3.5,
+         "moves": [{"prop": "y", "t0": 2.1, "dur_f": 12, "speed_curve": "dec.land", "ease_name": "power2.out",
+                    "custom_curve": None}]},
+        {"id": "c1", "label": "noise", "kind": "text", "t0": 0.1, "t1": 0.5, "moves": []}]}))
+    (d / "masks.json").write_text(json.dumps({"elements": [{"id": "c0", "object": True, "fill": 0.8},
+                                                           {"id": "c1", "object": False}]}))
+    (d / "depth.json").write_text(json.dumps({"shots": [{"t0": 2.0, "t1": 4.0, "layers": 3, "dof_ratio": 0.3,
+                                                         "z_order": [{"id": "c0", "depth": 0.8, "vs_person": "front"}]}]}))
+    return d
+
+
+def test_decompose_outside_inside(tmp_path):
+    import decompose
+    d = _analysis(tmp_path)
+    doc = decompose.decompose(d)
+    assert [round(s["t0"], 1) for s in doc["shots"]] == [0.0, 2.0, 4.0]
+    s2 = doc["shots"][1]
+    assert s2["outside"]["beats"] == ["a card slides in"]
+    el = s2["inside"]["elements"]
+    assert [e["id"] for e in el] == ["c0"] and el[0]["depth"]["vs_person"] == "front"
+    assert el[0]["moves"][0]["curve"] == "dec.land" and s2["inside"]["depth"]["layers"] == 3
+    assert doc["shots"][2]["outside"]["power_words"] == ["free"]
+    assert doc["inside"]["rhythm"]["cuts_on_beat"] == 0.5 and doc["inside"]["rhythm"]["cuts_on_word"] == 0.5
+    assert "c1" in doc["dropped_non_objects"] and "creator" in doc["missing"]
+    assert decompose.main([str(tmp_path / "pack"), "--all"]) == 0
+    assert (d / "FACTORS.md").read_text(encoding="utf-8").startswith("# Factors of V01")
+    assert (tmp_path / "pack" / "factors-coverage.md").exists()
+
+
+def test_compare_draft_bands_and_report(tmp_path):
+    import compare_draft as cd
+    assert cd.check("x", 5, {"median": 5, "p10": 5, "p90": 5})["status"] == "in"
+    r = cd.check("x", 10, {"median": 5, "p10": 4, "p90": 6})
+    assert r["status"] == "high" and r["off_by"] == 4
+    assert cd.check("x", None, {"median": 1}) is None
+    d = _analysis(tmp_path)
+    fpj = {"layers": {"structure": {"source": "refs", "metrics": {"cuts_per_min": {"median": 5, "p10": 4, "p90": 6}}},
+                      "motion": {"source": "refs", "metrics": {}, "craft": {},
+                                 "speed_curves": [{"id": "dec.land"}, {"id": "acc.leave"}]}}}
+    (tmp_path / "pack" / "fingerprint.json").write_text(json.dumps(fpj))
+    rep = cd.compare(tmp_path / "pack", d)
+    off = {r["metric"]: r for r in rep["off"]}
+    assert off["structure.cuts_per_min"]["draft"] == 20.0
+    assert rep["speed_curves"]["style_top_unused"] == ["acc.leave"]
+    assert "Off the style" in cd.to_md(rep)
+
+
+def test_compare_draft_needs_fingerprint(tmp_path):
+    import compare_draft as cd
+    d = _analysis(tmp_path)
+    assert cd.main(["compare", str(tmp_path / "pack"), str(d)]) == 2
+
+
+def test_sfx_match_onset_and_nearest(home):
+    import sfx_match as sm
+    x = np.zeros(sm.SR, np.float32)
+    x[24000:24480] = 0.5
+    assert abs(sm.first_onset(x) - 24000) <= sm.SR // 100
+    emb = np.eye(3, 512, dtype=np.float32)
+    idx = [("lib", [{"path": f"/p{k}", "rel": f"p{k}.wav"} for k in range(3)], emb)]
+    got = sm.nearest(emb[1], idx, n=2)
+    assert got[0]["rel"] == "p1.wav" and got[0]["cosine"] == pytest.approx(1.0)
+    assert sm.main(["query", "x.wav"]) == 2  # no libraries in a fresh store
+
+
 # ---------------------------------------------------------------- lut_fit
 
 def test_lut_identity_when_source_is_reference():
@@ -396,6 +515,7 @@ def test_doctor_deep_stage_and_gpu_line(home, monkeypatch, capsys):
 
 def test_cli_help_runs():
     for s in ("content_read.py", "shots.py", "track_elements.py", "beats.py", "stems.py", "sfx_detect.py",
-              "font_id.py", "lut_fit.py", "gpu.py"):
+              "font_id.py", "lut_fit.py", "gpu.py", "masks.py", "depth.py", "decompose.py", "compare_draft.py",
+              "sfx_match.py"):
         r = run_cli(s, "--help")
         assert r.returncode == 0, (s, r.stderr)

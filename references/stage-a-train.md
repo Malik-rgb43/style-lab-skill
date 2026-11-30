@@ -82,7 +82,8 @@ asks for them, and then only for the mechanics, on the cheaper model.
 
 1. Transcript: `transcribe_words.py <video> --out <pack>/analysis/<id>/words.json`, with the
    language from the user (Hebrew: the ivrit-ai model, or the cloud route when allowed).
-2. `measure_video.py <video> --out <pack>/analysis/<id>/measure.json --words <words.json>`:
+2. `measure_video.py <video> --out <pack>/analysis/<id> --words <words.json>` (`--out` is the folder; it
+   writes measure.json and frames.csv there):
    cuts, cadence, shots, palette, faces, text boxes, loudness, pace, and the frame sheets.
 3. `track_motion.py <video> --measure <measure.json> --out <pack>/analysis/<id>/motion.json`:
    every element and camera move with its value and speed curve, ease fit, duration, peak.
@@ -134,6 +135,20 @@ with `fetch_model.py <name> --yes` after the owner's yes, sizes and licences in 
 11. `font_id.py <video> --content <content.json> --measure <measure.json> --out <pack>/analysis/<id>/fonts.json
     [--fonts-dir <brand fonts>]`: each text style's crop ranked against the fonts on the machine, beside the
     content read's font guess. A font without the language's glyphs is never chosen.
+12. `masks.py <video> --elements <elements.json> --out <pack>/analysis/<id>/masks.json [--png]`: SAM 2 masks of
+    every tracked element: its real shape (fill), shape changes (morphs, reveals), true opacity, when something
+    passes in front of it, and `object` (false = the box held no real object: left out from then on).
+13. `depth.py <video> --out <pack>/analysis/<id>/depth.json --measure <measure.json> --elements <elements.json>
+    --masks <masks.json> --content <content.json>`: depth layers per shot, depth of field (`dof_ratio`, under 0.4
+    = shallow, lens-like), and the z-order of the elements, each marked in front of, behind or level with the
+    speaker.
+14. **Decompose** (the way to learn a video: break it into factors, then learn each one from the outside and the
+    inside): `decompose.py <pack> --all` writes `analysis/<id>/factors.json` and `FACTORS.md` per video, shot by
+    shot: OUTSIDE (section, beats, what is on screen, power words, the creator's visual ideas with their why) beside
+    INSIDE (cut in, camera, depth layers and focus, palette, every real element with its speed curve per property,
+    blur, arc, parallax, follow-through, shape, depth order and font, the SFX by name, the beats, the words), plus
+    rhythm (cuts on a beat, cuts on a word start) and `factors-coverage.md` (what is measured per video and the
+    command for each missing factor). Read FACTORS.md of every video before the board and before the laws.
 
 Then **you watch**. Open the sheets of each video and write `<pack>/analysis/<id>/events.manual.json`:
 `[{t, type, label, attrs}]` with what only a viewer sees: props, the kind of B-roll, metaphors,

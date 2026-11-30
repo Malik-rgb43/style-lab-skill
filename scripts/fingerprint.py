@@ -138,9 +138,13 @@ def load_analysis(d):
     th = _read(d / "thumbs.json", None)
     content = _read(d / "content.json", None)
     elements = _read(d / "elements.json", None)
+    depth = _read(d / "depth.json", None)
+    masks = _read(d / "masks.json", None)
     return {"id": d.name, "measure": m, "motion": _read(d / "motion.json", None),
             "content": content if isinstance(content, dict) and content.get("status") == "done" else None,
             "elements": elements if isinstance(elements, dict) else None,
+            "depth": depth if isinstance(depth, dict) else None,
+            "masks": masks if isinstance(masks, dict) else None,
             "sound": _read(d / "sound.json", None), "look": _read(d / "look.json", None),
             "words": _read(d / "words.json", None),
             "manual": manual,
@@ -632,7 +636,8 @@ def motion_craft(analyses, ids):
     """What top edits do, from track_elements.py, one value per video (median over its moves or pairs):
     blur_sharpness_drop of fast position moves (peak above 8 px per frame), arc_ratio of x+y paths,
     linked_offset_f (frames between linked elements' starts), overlap_share, follow_through_f, custom_curve_share
-    (moves no library curve fits within 0.03) and depth_layers (most layers in one shot)."""
+    (moves no library curve fits within 0.03) and depth_layers (most layers in one shot); from masks.json (real
+    objects only) shape_change (morphs and reveals) and mask_fill (1 = rectangles, lower = rounded or free shapes)."""
     def per_video(fn):
         return stat(_vals(analyses, ids, lambda a: fn(_elements_doc(a))), len(ids))
 
@@ -661,7 +666,14 @@ def motion_craft(analyses, ids):
     def layers(d):
         dl = d.get("depth_layers")
         return max((len(x.get("layers") or []) for x in dl), default=1) if isinstance(dl, list) else None
-    return {"blur_sharpness_drop": per_video(blur), "arc_ratio": per_video(arc),
+    def masks_of(a):
+        mk = a.get("masks") if isinstance(a.get("masks"), dict) else None
+        return [e for e in (mk or {}).get("elements") or [] if isinstance(e, dict) and e.get("object", True)]
+
+    shape = stat(_vals(analyses, ids, lambda a: _median([e.get("shape_change") for e in masks_of(a)])), len(ids))
+    fill = stat(_vals(analyses, ids, lambda a: _median([e.get("fill") for e in masks_of(a)])), len(ids))
+    return {"shape_change": shape, "mask_fill": fill,
+            "blur_sharpness_drop": per_video(blur), "arc_ratio": per_video(arc),
             "linked_offset_f": per_video(link("offset_f")), "overlap_share": per_video(link("overlap_share")),
             "follow_through_f": per_video(follow), "custom_curve_share": per_video(custom),
             "depth_layers": per_video(layers)}
@@ -705,6 +717,10 @@ def ref_metrics(layer, analyses, ids):
                 "dominant_chroma": sp(_vals(A, ids, lambda a: _dominant_lch(a)[1]))}
     if layer == "broll":
         return {"shot_dur_s": sp(_vals(A, ids, lambda a: _median([s["dur_s"] for s in M(a)["shots"]]))),
+                "depth_layers": sp(_vals(A, ids, lambda a: _median([s.get("layers") for s in a["depth"]["shots"]]))),
+                "dof_ratio": sp(_vals(A, ids, lambda a: _median([s.get("dof_ratio") for s in a["depth"]["shots"]]))),
+                "depth_range": sp(_vals(A, ids, lambda a: _median([s.get("depth_range")
+                                                                   for s in a["depth"]["shots"]]))),
                 "face_share": sp(_vals(A, ids, lambda a: _median([s["face_share"] for s in M(a)["shots"]])))}
     if layer == "structure":
         return {"cuts_per_min": sp(_vals(A, ids, lambda a: _per_min(len(M(a)["cuts"]), _dur(a)))),

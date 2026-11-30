@@ -527,7 +527,8 @@ def analyse(video, seeds, measure=None, width=480, engine="opencv"):
         cam = [m for p in ("x", "y") for m in moves_of([st[f]["cam_d" + p] for f in idx], fps, p, t_first, None)]
         track = {"t0": round(t_first, 4), "t1": round(idx[-1] / fps, 4), "fps": round(fps, 3),
                  **{p: [round(v, 5) for v in series_of(st, p, idx)] for p in PROPS},
-                 "screen_x": [round(st[f]["x"], 5) for f in idx], "screen_y": [round(st[f]["y"], 5) for f in idx]}
+                 "screen_x": [round(st[f]["x"], 5) for f in idx], "screen_y": [round(st[f]["y"], 5) for f in idx],
+                 "boxes": [[round(v, 4) for v in st[f]["box"]] for f in idx]}
         els.append({"id": s["id"], "label": s["label"], "kind": s["kind"], "seed_t": s["t"], "seed_box": s["box"],
                     "from": s["from"], "frames": len(idx), "t0": track["t0"], "t1": track["t1"],
                     "entered_in_shot": idx[0] > f0, "left_in_shot": idx[-1] < f1,

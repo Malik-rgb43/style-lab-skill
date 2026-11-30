@@ -55,12 +55,12 @@ STAGE_EXTRAS = {
     "train": {"recommended": ["cv2"],
               "optional": ["librosa", "fontTools", "PIL", "ocr", "faster_whisper", "model_yunet"]},
     "deep": {"recommended": ["gpu", "onnxruntime"],
-             "optional": ["model_transnetv2", "model_beat_this", "model_mel_roformer", "model_clap", "tokenizers",
-                          "cv2", "PIL"]},
+             "optional": ["model_transnetv2", "model_beat_this", "model_mel_roformer", "model_clap", "model_sam2",
+                          "model_depth_anything", "tokenizers", "cv2", "PIL"]},
 }
 # Deep-analysis models (fetch_model.py names): presence by size only, never hashed or loaded here.
 DEEP_MODELS = {"model_transnetv2": "transnetv2", "model_beat_this": "beat_this", "model_mel_roformer": "mel_roformer",
-               "model_clap": "clap"}
+               "model_clap": "clap", "model_sam2": "sam2", "model_depth_anything": "depth_anything"}
 YUNET_FILE = "face_detection_yunet_2023mar.onnx"
 
 BINARIES = ["ffmpeg", "ffprobe", "node", "blender", "yt-dlp", "gh"]
@@ -110,6 +110,9 @@ HINTS = {
     "model_mel_roformer": "Mel-RoFormer voice stem, 464 MB, MIT: python scripts/fetch_model.py mel_roformer --yes "
                           "after a yes",
     "model_clap": "CLAP SFX labels, 163 MB, Apache-2.0: python scripts/fetch_model.py clap --yes after a yes",
+    "model_sam2": "SAM 2.1 tiny element masks, 155 MB, Apache-2.0: python scripts/fetch_model.py sam2 --yes after a yes",
+    "model_depth_anything": "Depth Anything V2 Small depth maps, 99 MB, Apache-2.0: python scripts/fetch_model.py "
+                            "depth_anything --yes after a yes",
     "GEMINI_API_KEY": "set the GEMINI_API_KEY environment variable (paid content read; per-run yes and price first)",
     "RUNPOD_API_KEY": "set the RUNPOD_API_KEY environment variable (paid cloud ASR)",
     "RUNPOD_ENDPOINT_ID": "set the RUNPOD_ENDPOINT_ID environment variable (paid cloud ASR)",

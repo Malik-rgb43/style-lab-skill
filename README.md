@@ -12,8 +12,8 @@ It measures the references (cuts, motion curves, sound, look) and learns from ev
 - **Optional:** faster-whisper, the precise-cut models, librosa, fontTools, Pillow, an OCR engine,
   Blender, image and video generators. Claude checks what you have at the start of every session
   (`python scripts/doctor.py`) and tells you what each missing piece would add.
-- **Deep analysis (optional):** onnxruntime and four open models fetched with your yes (TransNetV2 cuts,
-  Mel-RoFormer stems, Beat This! beats, CLAP SFX names; all MIT or Apache-2.0), a DirectML venv for the GPU on
+- **Deep analysis (optional):** onnxruntime and six open models fetched with your yes (TransNetV2 cuts,
+  Mel-RoFormer stems, Beat This! beats, CLAP SFX names, SAM 2 masks, Depth Anything depth; all MIT or Apache-2.0), a DirectML venv for the GPU on
   Windows (`python scripts/gpu.py create --yes`), and the `motion-speeds` and `no-ai-slop` skills. A Gemini key
   adds a paid content read of a reference (asked and priced per run); without it Claude reads the frames itself.
 
@@ -62,7 +62,7 @@ Type one of these in Claude Code:
 | build | node, hyperframes, ffmpeg | - | no |
 | 3d | blender | - | no |
 | cloud_asr | RUNPOD_API_KEY, RUNPOD_ENDPOINT_ID | - | yes |
-| deep | ffmpeg, numpy | gpu (recommended), onnxruntime (recommended), model_transnetv2 (optional), model_beat_this (optional), model_mel_roformer (optional), model_clap (optional), tokenizers (optional), cv2 (optional), PIL (optional) | no |
+| deep | ffmpeg, numpy | gpu (recommended), onnxruntime (recommended), model_transnetv2 (optional), model_beat_this (optional), model_mel_roformer (optional), model_clap (optional), model_sam2 (optional), model_depth_anything (optional), tokenizers (optional), cv2 (optional), PIL (optional) | no |
 | content_cloud | GEMINI_API_KEY | - | yes |
 | publish | gh | - | no |
 
@@ -98,6 +98,8 @@ Type one of these in Claude Code:
 | model_beat_this | Beat This! beats, 191 MB, MIT: python scripts/fetch_model.py beat_this --yes after a yes |
 | model_mel_roformer | Mel-RoFormer voice stem, 464 MB, MIT: python scripts/fetch_model.py mel_roformer --yes after a yes |
 | model_clap | CLAP SFX labels, 163 MB, Apache-2.0: python scripts/fetch_model.py clap --yes after a yes |
+| model_sam2 | SAM 2.1 tiny element masks, 155 MB, Apache-2.0: python scripts/fetch_model.py sam2 --yes after a yes |
+| model_depth_anything | Depth Anything V2 Small depth maps, 99 MB, Apache-2.0: python scripts/fetch_model.py depth_anything --yes after a yes |
 | tokenizers | pip install tokenizers (CLAP labels in sfx_detect.py) |
 | GEMINI_API_KEY | set the GEMINI_API_KEY environment variable (paid content read; per-run yes and price first) |
 | gh | winget install GitHub.cli / brew install gh |

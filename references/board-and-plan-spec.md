@@ -59,7 +59,10 @@ page). Keep the page's `<title>` as the style or clip name ("Paper Explainer Sty
 measured speed curves of its elements (`elements.json` `speed_curve`, e.g. "כרטיס נכנס ב-back.out-1.7, 14 פריימים")
 and "why · when" draws on the content read's sections and hooks (which kind of line the scene type sits on). Add
 a tokens line for the fonts `font_id.py` found (the closest open font per text style, beside the guess) and, when
-`lut_fit.py` ran, the grade (one still before and after the LUT). The board never shows a score: the content read
+`lut_fit.py` ran, the grade (one still before and after the LUT). Each category's examples come from the
+factors (`FACTORS.md`): its "why" answers quote the OUTSIDE (the line, the message, why this) and its callouts the
+INSIDE (depth layers and focus from depth.json, the shape from masks.json: rounded or free, morphs, what passes in
+front of the speaker). The board never shows a score: the content read
 describes.
 
 Thumbs: `ffmpeg -ss <t> -i refs/V01.mp4 -frames:v 1 -vf scale=360:-2 -q:v 3 board/thumbs/V01-A01.jpg`

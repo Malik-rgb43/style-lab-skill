@@ -25,6 +25,7 @@ reinstalling the skill never wipes a style, a client or a setting:
   lang/<code>.json              a language profile that overrides the built-in one (`lang.py add`)
   models/                       model files fetched with a yes (`fetch_model.py`): YuNet, transnetv2.onnx,
                                 mel-roformer.fp16.onnx, beat_this/, clap/; MODELS.md = source, licence, sha256
+  sound-index/<library>.npz/.json  CLAP embeddings of every file of a sound library (sfx_match.py index)
   venvs/gpu/                    the DirectML venv (`gpu.py create`): onnxruntime-directml, numpy, opencv
 ```
   projects.json                 every edit project {id, title, path, style, client, stage, status, clip, last_draft}
@@ -51,7 +52,9 @@ shots.py), `motion.json` (+ `elements_v2`), `sound.json` (+ `stems`, `beats_mode
 `stems/rest.wav`, `stems/stems.json` (stems/1), `beats.json` (beats/1), `content.json` (content/1: source
 gemini|claude, status to_fill|done, format, captions, sections, power_words, spoken_hook, hooks, inventory, beats,
 frames, type, motion_notes, cost; never a score), `content/` (frames and sheets of a local read),
-`elements.json` (elements/1), `fonts.json` (fonts/1). The pack may hold `grade.cube` and `grade.json` (grade/1)
+`elements.json` (elements/1), `fonts.json` (fonts/1), `masks.json` (masks/1) + `masks/*.png`, `depth.json`
+(depth/1) + `depth/*.png`, `factors.json` (factors/1: outside / inside per shot) and `FACTORS.md`. The pack gets
+`factors-coverage.md`. A draft measured by `compare_draft.py measure` has the same files in its own folder. The pack may hold `grade.cube` and `grade.json` (grade/1)
 from lut_fit.py.
 
 **Edit project files** (stage B, `references/stage-b-edit.md`; all created on first use):

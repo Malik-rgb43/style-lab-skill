@@ -221,7 +221,12 @@ pick, a motion pick before the frames pick, and one concept on two beats.
    camera layer in HyperFrames.
 5. `buildcheck.py checklist <project>`, tick each item after checking it (`tick --phase pre --n K`),
    then `buildcheck.py draft <project> --file <mp4>` (one per round), then
-   `prove.py qa <pack> --build <draft>`, then the AI-tell check of the `no-ai-slop` skill on EVERY draft:
+   `prove.py qa <pack> --build <draft>`, then **the draft against the style** (the same tools as the references,
+   number by number): `compare_draft.py measure <draft> --out <project>/renders/draft-analysis` and
+   `compare_draft.py compare <pack> <project>/renders/draft-analysis --md <project>/renders/vs-style.md`. Every line
+   under "Off the style" is fixed (the number to aim for is in the line) or explained in one line as a choice, and
+   the style's top speed curves the draft never uses are a hint of what feels off. Then the AI-tell check of the
+   `no-ai-slop` skill on EVERY draft:
    `python <no-ai-slop>/scripts/slop_check.py <draft> --md <project>/renders/slop.md --out
    <project>/renders/slop.json`. Fix every H (high) flag before the draft is shown; an M flag is fixed or
    explained in one line (a deliberate choice); then the look tells of its `TELLS.md` by eye on a contact sheet.
@@ -243,7 +248,12 @@ After the owner says the picture is done ("ready for sound"):
    for that kind of event (measured from their sound.json) and the style's level, clamped to -20..-15 dB.
 3. `cues.py sheet <project>/cues.json --out <project>/cues.md`: show the sheet to the owner; strike
    or move cues on his word.
-4. Choose a file per cue from the sound libraries (`assets_log.py sound-lib list`), write it into
+4. To choose by ear and not by name: `sfx_match.py index` once (every file of the sound libraries embedded
+   with CLAP, cached, only changed files again), then `sfx_match.py match <ref stems/rest.wav> --sound
+   <pack>/analysis/<id>/sound.json` lists, for each SFX of a reference, the library files that sound closest
+   to it (`sfx_match.py query <clip>` for one clip; `--kind music` for music libraries). Take the cue's kind from
+   cues.json and its file from the reference SFX of that kind.
+   Choose a file per cue from the sound libraries (`assets_log.py sound-lib list`), write it into
    `file`, then `cues.py check` until clean (a file at most twice, never twice within 4 s, levels in
    the band, every cue on an event).
 5. Music: pick 3-5 licensed tracks that fit the style's sound profile, `cues.py previews --video

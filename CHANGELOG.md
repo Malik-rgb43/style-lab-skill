@@ -7,6 +7,9 @@ All notable changes to this skill. The format follows [Keep a Changelog](https:/
 Deep analysis: a reference is read at a higher level (real speeds, real looking), and the content breakdown of
 the former /analyze skill is merged in as one layer.
 
+### Fixed
+- stage-a-train A2 told `measure_video.py --out` a file path; it is the analysis folder.
+
 ### Added
 - **Content read:** `content_read.py` (from /analyze): sections hook/setup/body/payoff/cta, power words, the text,
   visual and verbal hooks, an inventory, beats, frame reads with boxes, the type on screen with a font guess and
@@ -27,6 +30,17 @@ the former /analyze skill is merged in as one layer.
   `sfx_detect.py` (CLAP names for each SFX: whoosh, hit, riser, click ...).
 - **Type and look:** `font_id.py` (closest open font per on-screen text, beside the content read's guess),
   `lut_fit.py` (a .cube LUT that moves our footage's tone curve and per-band colour onto the references').
+- **Masks and depth:** `masks.py` (SAM 2.1 tiny: each tracked element's real shape, shape change, true opacity,
+  occlusion, and whether it is a real object), `depth.py` (Depth Anything V2 Small: depth layers, depth of field,
+  z-order against the speaker); fingerprint broll `depth_layers`, `dof_ratio`, `depth_range`, motion craft
+  `shape_change`, `mask_fill`.
+- **Factors:** `decompose.py`: every video broken into factors per shot and element, each from the outside (what
+  the viewer gets and why) and the inside (how it is made), with rhythm (cuts on a beat, on a word start) and a
+  coverage table with the command for each missing factor.
+- **Draft against the style:** `compare_draft.py measure|compare`: a draft measured with the reference tools and
+  compared with the fingerprint number by number (B5).
+- **SFX by ear:** `sfx_match.py index|match|query`: the files of the owner's sound libraries that sound closest
+  to a reference's SFX (CLAP embeddings, cached index) (B7).
 - **Wiring:** fingerprint uses the model cuts, CLAP names and content events (hook, sections, power words),
   structure gets `hook_end_s`, `power_words_per_min`, `sections_per_min`, `cuts_per_min_model`, sound `bpm_model`;
   laws get the content layer; `creator.py candidates` adds sections, power words, beats and hooks.

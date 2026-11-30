@@ -93,6 +93,39 @@ MODELS = {
         "licence": "Apache-2.0",
         "use": "open-vocabulary SFX labels (whoosh, hit, riser, click ...) in sfx_detect.py",
     },
+    "sam2": {
+        "dir": "sam2",
+        "files": [
+            {"file": "vision_encoder.onnx",
+             "url": f"{HF}/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/main/onnx/vision_encoder.onnx",
+             "bytes": 354238, "sha256": "4f30aacd3aaefbca81a0b7fe4c1fc96345570ea0a6f80ced599493d1b3be2e8c"},
+            {"file": "vision_encoder.onnx_data",
+             "url": f"{HF}/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/main/onnx/vision_encoder.onnx_data",
+             "bytes": 134084864, "sha256": "e83df9866a5afe68ea7f0f721f18f65137fc3acbf0da1c74e946d363e09c69cc"},
+            {"file": "prompt_encoder_mask_decoder.onnx",
+             "url": f"{HF}/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/main/onnx/"
+                    "prompt_encoder_mask_decoder.onnx",
+             "bytes": 213114, "sha256": "874414704c5d686db7d206a35f6e15d26563d50c8c4468fccc6739bd7e491dcf"},
+            {"file": "prompt_encoder_mask_decoder.onnx_data",
+             "url": f"{HF}/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/main/onnx/"
+                    "prompt_encoder_mask_decoder.onnx_data",
+             "bytes": 20958208, "sha256": "e9874d900dd4134ed60eab1e97910327c2419e0b2954485d8fd6e7f1a1470f47"},
+        ],
+        "source": "SAM 2.1 hiera-tiny (Meta, huggingface.co/facebook/sam2.1-hiera-tiny), ONNX "
+                  "huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX, Apache-2.0 licence",
+        "licence": "Apache-2.0",
+        "use": "exact element masks along the tracks in masks.py (shape, true opacity, what is in front)",
+    },
+    "depth_anything": {
+        "file": "depth_anything_v2_small.onnx",
+        "url": f"{HF}/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx",
+        "source": "Depth Anything V2 Small (Yang et al. 2024, huggingface.co/depth-anything/Depth-Anything-V2-Small), "
+                  "ONNX huggingface.co/onnx-community/depth-anything-v2-small, Apache-2.0 licence (Small only)",
+        "licence": "Apache-2.0",
+        "bytes": 99060839,
+        "sha256": "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c",
+        "use": "relative depth per frame in depth.py (depth layers, depth of field, what sits in front)",
+    },
     "cotracker3": {
         "file": "cotracker3_scaled_offline.pth",
         "url": f"{HF}/facebook/cotracker3/resolve/main/scaled_offline.pth",
