@@ -167,6 +167,23 @@ def _mind(pack):
     return m if isinstance(m, dict) else None
 
 
+def pattern_options(pack, triggers, limit=4):
+    """The style's patterns (patterns.py) whose `when` names one of the beat's triggers or types; proven ones
+    first, then by screen time. Without a match, the style's most used patterns (so the plan can still offer
+    them). Each with its evidence, so the plan page names where it was seen."""
+    doc = store.read_json(Path(pack) / "patterns.json", None) if pack else None
+    if not doc:
+        return []
+    rows = []
+    for p in doc.get("patterns") or []:
+        when = str(p.get("when") or "").lower()
+        hit = any(str(t).lower() in when for t in triggers if t)
+        rows.append((hit, bool(p.get("proven")), p.get("share_of_screen_time") or 0, p))
+    rows.sort(key=lambda r: (not r[0], not r[1], -r[2]))
+    return [{"id": p["id"], "name": p.get("name"), "when": p.get("when"), "proven": p.get("proven"),
+             "matched_when": hit, "evidence": p.get("evidence", [])[:3]} for hit, _pr, _s, p in rows[:limit]]
+
+
 def candidates(d, beat=None):
     import ideas
     import project
@@ -196,6 +213,9 @@ def candidates(d, beat=None):
                "ideas": [{"id": i["id"], "title": i["title"], "kind": i["kind"], "tags": i.get("tags", []),
                           "rate": round((i.get("picked", 0) + 1) / (i.get("offered", 0) + 2), 3)} for i in found],
                "blocked": sorted(blocked), "prefers": ts.get("prefers", []), "avoids": ts.get("avoids", [])}
+        pats = pattern_options(cx["pack"], trig | set(bt))
+        if pats:
+            row["patterns"] = pats
         if mind:
             import creator
             try:

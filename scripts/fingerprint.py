@@ -830,8 +830,14 @@ def build(pack, train=None, exclude=None):
     not_run = list(ctx["not_run"])
     a, ids = ctx["analyses"], ctx["trained"]
     layers = build_layers(pack, a, ids, not_run)
-    return {"schema": SCHEMA, "trained_on": ids, "held_out": ctx["held_out"], "dupes": ctx["dupes"],
-            "layers": layers, "traits": build_traits(a, ids, ctx["word_ok"]), "not_run": not_run}
+    doc = {"schema": SCHEMA, "trained_on": ids, "held_out": ctx["held_out"], "dupes": ctx["dupes"],
+           "layers": layers, "traits": build_traits(a, ids, ctx["word_ok"]), "not_run": not_run}
+    syncs = [store.read_json(Path(a[i]["dir"]) / "sync.json", None) for i in ids if a.get(i, {}).get("dir")]
+    syncs = [s for s in syncs if s]
+    if syncs:  # which events this style locks together, and by how many frames (sync.py)
+        import sync as _sync
+        doc["sync"] = _sync.pool(syncs)
+    return doc
 
 
 def write_thumbs(pack):

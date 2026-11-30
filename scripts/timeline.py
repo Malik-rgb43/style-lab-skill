@@ -198,9 +198,12 @@ def build(adir):
     kind = d.get("kind") or {}
     fonts = d.get("fonts") or {}
     colours = {}
+    rgb = lambda hx: tuple(int(hx[i:i + 2], 16) for i in (1, 3, 5))  # noqa: E731
     for t in tracks:
         for c in t.get("colours") or []:
-            colours[c["hex"]] = colours.get(c["hex"], 0) + c["share"]
+            same = next((k for k in colours if max(abs(a - b) for a, b in zip(rgb(k), rgb(c["hex"]))) <= 30), None)
+            k = same or c["hex"]  # near colours (codec noise, edges) are one swatch
+            colours[k] = colours.get(k, 0) + c["share"]
     radii = sorted(t["radius_px"] for t in tracks if t.get("radius_px"))
     skin = {"colours": sorted(([k, _r(v, 3)] for k, v in colours.items()), key=lambda kv: -kv[1])[:8],
             "fonts": [f.get("family") or f.get("name") for f in (fonts.get("fonts") or fonts.get("texts") or [])][:6]

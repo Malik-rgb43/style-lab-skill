@@ -56,16 +56,20 @@ STAGE_EXTRAS = {
               "optional": ["librosa", "fontTools", "PIL", "ocr", "faster_whisper", "model_yunet"]},
     "deep": {"recommended": ["gpu", "onnxruntime"],
              "optional": ["model_transnetv2", "model_beat_this", "model_mel_roformer", "model_clap", "model_sam2",
-                          "model_depth_anything", "tokenizers", "cv2", "PIL"]},
+                          "model_depth_anything", "model_silero_vad", "model_ced_mini", "model_diarization",
+                          "model_dnsmos", "model_clap_music", "model_siglip2", "sherpa_onnx", "tokenizers", "cv2",
+                          "PIL"]},
 }
 # Deep-analysis models (fetch_model.py names): presence by size only, never hashed or loaded here.
 DEEP_MODELS = {"model_transnetv2": "transnetv2", "model_beat_this": "beat_this", "model_mel_roformer": "mel_roformer",
-               "model_clap": "clap", "model_sam2": "sam2", "model_depth_anything": "depth_anything"}
+               "model_clap": "clap", "model_sam2": "sam2", "model_depth_anything": "depth_anything",
+               "model_silero_vad": "silero_vad", "model_ced_mini": "ced_mini", "model_diarization": "diarization",
+               "model_dnsmos": "dnsmos", "model_clap_music": "clap_music", "model_siglip2": "siglip2"}
 YUNET_FILE = "face_detection_yunet_2023mar.onnx"
 
 BINARIES = ["ffmpeg", "ffprobe", "node", "blender", "yt-dlp", "gh"]
 MODULES = ["numpy", "cv2", "torch", "torchaudio", "transformers", "faster_whisper", "PIL", "librosa", "fontTools",
-           "instaloader", "onnxruntime", "tokenizers"]
+           "instaloader", "onnxruntime", "tokenizers", "sherpa_onnx"]
 # Precise cut models: presence in the cache only (same rule as align.py); a model is never loaded here.
 MODELS = {
     "model_wav2vec2_he": ("hf", "imvladikon/wav2vec2-large-xlsr-53-hebrew"),
@@ -113,6 +117,18 @@ HINTS = {
     "model_sam2": "SAM 2.1 tiny element masks, 155 MB, Apache-2.0: python scripts/fetch_model.py sam2 --yes after a yes",
     "model_depth_anything": "Depth Anything V2 Small depth maps, 99 MB, Apache-2.0: python scripts/fetch_model.py "
                             "depth_anything --yes after a yes",
+    "model_silero_vad": "Silero VAD speech spans (listen.py), 2 MB, MIT: python scripts/fetch_model.py silero_vad "
+                        "--yes after a yes",
+    "model_ced_mini": "CED mini sound classes every 0.5 s (listen.py), 10 MB, Apache-2.0: python scripts/fetch_model.py "
+                      "ced_mini --yes after a yes",
+    "model_diarization": "who speaks when (listen.py), 36 MB, MIT + Apache-2.0: python scripts/fetch_model.py "
+                         "diarization --yes after a yes",
+    "model_dnsmos": "DNSMOS voice quality (listen.py), 1 MB, MIT: python scripts/fetch_model.py dnsmos --yes after a yes",
+    "model_clap_music": "CLAP music and speech: genre, mood, instruments (listen.py), 207 MB, Apache-2.0: python "
+                        "scripts/fetch_model.py clap_music --yes after a yes",
+    "model_siglip2": "SigLIP 2 zero-shot video kind (video_kind.py), 95 MB, Apache-2.0: python scripts/fetch_model.py "
+                     "siglip2 --yes after a yes",
+    "sherpa_onnx": "pip install sherpa-onnx (speech spans, diarization and sound classes in listen.py)",
     "GEMINI_API_KEY": "set the GEMINI_API_KEY environment variable (paid content read; per-run yes and price first)",
     "RUNPOD_API_KEY": "set the RUNPOD_API_KEY environment variable (paid cloud ASR)",
     "RUNPOD_ENDPOINT_ID": "set the RUNPOD_ENDPOINT_ID environment variable (paid cloud ASR)",

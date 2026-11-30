@@ -55,7 +55,40 @@ def steps(draft, out, words=None, deep=True):
     if deep:
         plan.append(("depth", ["depth.py", draft, "--out", o / "depth.json", "--measure", o / "measure.json",
                                "--elements", o / "elements.json"]))
+    plan += [  # the recovered timeline of the draft, so its pattern use is checked like the references'
+        ("layers", ["layers.py", draft, "--measure", o / "measure.json", "--out", o / "layers.json", *w]),
+        ("keyframes", ["keyframes.py", o / "layers.json", "--out", o / "keyframes.json"]),
+        ("timeline", ["timeline.py", "build", "--dir", o]),
+    ]
     return plan
+
+
+def pattern_use(pack, adir):
+    """Each draft track that matches a pattern of the style (same structure key): its size, entrance length and
+    trigger offset against the pattern's spread (p10-p90, or +-15 % of the median)."""
+    import patterns as PT
+    pdoc = store.read_json(Path(pack) / "patterns.json", None)
+    tl = store.read_json(Path(adir) / "timeline.json", None)
+    if not pdoc or not tl:
+        return None
+    by_key = {tuple(p["key"]): p for p in pdoc.get("patterns") or []}
+    rows, unmatched = [], 0
+    for t in tl.get("tracks") or []:
+        p = by_key.get(tuple(PT.key_of(t)))
+        if not p:
+            unmatched += 1
+            continue
+        s = p["structure"]
+        checks = [("size_h", t.get("size_h"), s["size"].get("h")),
+                  ("enter_dur_f", (t.get("enter") or {}).get("dur_f"), s["enter"].get("dur_f")),
+                  ("trigger_offset_f", (t.get("trigger") or {}).get("offset_f"), s["trigger"].get("offset_f"))]
+        for name, v, st in checks:
+            if v is None or not st:
+                continue
+            r = check(f"pattern.{p['id']}.{name}", v, {"median": st["median"], "p10": st["p10"], "p90": st["p90"]})
+            if r:
+                rows.append(dict(r, track=t["id"]))
+    return {"rows": rows, "off": [r for r in rows if r["status"] != "in"], "tracks_without_pattern": unmatched}
 
 
 def cmd_measure(a):
@@ -140,8 +173,12 @@ def compare(pack, adir):
                   "style_top_unused": [c["id"] for c in style_curves[:8] if c["id"] not in used],
                   "draft_top": [c["id"] for c in mine_c[:8]]}
     off = [r for r in rows if r["status"] != "in"]
+    pu = pattern_use(pack, adir)
+    if pu:
+        off += pu["off"]
     return {"schema": "compare/1", "pack": str(pack), "draft": str(adir), "metrics": rows, "off": off,
-            "speed_curves": curves, "in_style": len(rows) - len(off), "checked": len(rows)}
+            "speed_curves": curves, "patterns": pu,
+            "in_style": sum(1 for r in rows if r["status"] == "in"), "checked": len(rows)}
 
 
 def to_md(rep):

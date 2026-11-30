@@ -2,6 +2,36 @@
 
 All notable changes to this skill. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [2.3.0-rc.1] - 2026-11-30
+
+Recover the timeline, mine reusable patterns, apply them; and measure how exact every tool is.
+
+### Added
+- **Benchmark:** `bench.py` + `bench_gen.py`: deterministic test videos (motion, cuts, text, layers, one per video
+  kind) where every layer, keyframe, curve, transition, text reveal, beat and SFX is known; per-tool scores
+  (precision, recall, frame errors, curve RMSE, kind accuracy), a degraded set (smaller, low bitrate) and
+  `compare` for baseline vs now. One table per tool, never one score.
+- **Any kind of video:** `video_kind.py` (13 kinds, per shot, measured signals + SigLIP 2 zero-shot) and
+  `assets/analysis-profiles.json` (which tools and factors matter per kind); tools write `not_applicable` with
+  a reason instead of empty numbers.
+- **Hearing:** `listen.py`: speech spans (Silero VAD), who speaks when (pyannote + CAM++ via sherpa-onnx), pitch
+  line and stressed words (pYIN), sentence pace and endings, DNSMOS voice quality, compression and room, the sound
+  class every 0.5 s (CED), music genre / mood / instruments (CLAP music), energy, builds, drops, key.
+- **The recovered timeline:** `layers.py` (layer stack: type from editing signals, z order, opacity, soft edge,
+  shadow, radius, colours, per-frame series), `keyframes.py` (fewest keys on motion-speeds curves, holds, stepped
+  rate, rebuild error, anchors), `text_timeline.py` (word shown vs said), `vocab.py` (trained classifiers for
+  transition, text reveal and entrance kinds, shipped in assets/vocab/ with held-out accuracy), `sync.py` (which
+  events lock together and by how many frames; triggers; fingerprint `sync` block), `timeline.py` (timeline/1 +
+  TIMELINE.md); `track_elements.py --layers`; decompose.py reads kind, hearing and timeline.
+- **Reuse:** `patterns.py` (mine / show / check / apply: structure and skin apart, client brand mapping),
+  `pattern_proof.py` (a kit component rendered with the reference's content, measured and compared; `proven`),
+  `score.py` (the edit score: patterns as functions, the edit as calls, triggers and anchors, meaning beside
+  mechanics, uncertainty marked, skin apart; from-timeline, check --style, to/from JSON, diff, new, compile).
+  plan.py candidates list fitting patterns; compare_draft.py measures the draft's timeline and checks placed
+  patterns.
+- **Models** pinned with source and licence: silero_vad, ced_mini, diarization, dnsmos, clap_music, siglip2
+  (+ siglip2_text); doctor's deep stage lists them.
+
 ## [2.2.0-rc.1] - 2026-11-30
 
 Deep analysis: a reference is read at a higher level (real speeds, real looking), and the content breakdown of

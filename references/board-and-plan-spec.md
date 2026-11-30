@@ -65,6 +65,11 @@ INSIDE (depth layers and focus from depth.json, the shape from masks.json: round
 front of the speaker). The board never shows a score: the content read
 describes.
 
+**Patterns section** (when `patterns.json` exists, from `patterns.py show <pack> --md`): one card per pattern
+with its name and `when`, 2-3 evidence stills (the `evidence` times), the structure numbers (anchor, size, entrance
+label and curve with its length, hold, exit, trigger and offset, stagger), the skin swatches, the paired SFX and
+its proof state (proven, not proven with the numbers that are off, or not built). One-offs are listed, not carded.
+
 Thumbs: `ffmpeg -ss <t> -i refs/V01.mp4 -frames:v 1 -vf scale=360:-2 -q:v 3 board/thumbs/V01-A01.jpg`
 (the library's `still.png` scaled down works too). A publish takes at most 255 files; publish
 more in several calls to the same `url`.

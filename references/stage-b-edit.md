@@ -137,6 +137,20 @@ yours and are never logged to taste.
    ("הטעם של הלקוח הכריע").
 6. "עוד רעיונות" for a beat: `plan.py more <project> --beat N`, at most 3 extra sets; after that the
    script refuses and you ask the owner (`--owner-ok-more --owner-words "<his words>"`).
+7. **From patterns (when the style has `patterns.json`).** `plan.py candidates` also lists per beat the style's
+   patterns whose `when` fits the beat's triggers, proven ones first, with their evidence; the plan page names the
+   pattern and where it was seen. The edit itself is written as a score: `score.py new <pack> --words
+   <our words.json> --listen <our listen.json> [--client slug] --out <project>/plan.score` gives the pattern
+   definitions, the skin (mapped to the client's brand) and our words, stressed words and beats as triggers; you
+   write the calls (which pattern on which line, `on=stress:"..."-2f` inside the style's offsets) and run
+   `score.py check <project>/plan.score --style <pack>` (density, pattern mix and word offsets against the
+   style's own scores). `patterns.py apply <pack> --pattern P --slots slots.json --client <slug>` writes one
+   component's params (structure as measured, skin swapped; `--skin-from` / `--structure-from` for a similar
+   style). `score.py compile <project>/plan.score --project <hf project> --pack <pack>` places each call's kit
+   component at its resolved time; a pattern with no component is listed "to build" with its structure numbers,
+   never guessed. A pattern proven on the reference's content is not proven on ours: compare_draft is still the
+   check on every draft (it now also checks each placed pattern against its spread, and `score.py diff` says
+   "planned X, built Y" between the plan's score and the draft's).
 
 ### The cost gate (right after the plan picks, before any frame)
 1. For every AI beat: `genprep.py add <project> --beat N --stage frames --recipe <kind> --variant a`

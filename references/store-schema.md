@@ -54,7 +54,16 @@ gemini|claude, status to_fill|done, format, captions, sections, power_words, spo
 frames, type, motion_notes, cost; never a score), `content/` (frames and sheets of a local read),
 `elements.json` (elements/1), `fonts.json` (fonts/1), `masks.json` (masks/1) + `masks/*.png`, `depth.json`
 (depth/1) + `depth/*.png`, `factors.json` (factors/1: outside / inside per shot) and `FACTORS.md`. The pack gets
-`factors-coverage.md`. A draft measured by `compare_draft.py measure` has the same files in its own folder. The pack may hold `grade.cube` and `grade.json` (grade/1)
+`factors-coverage.md`. Plan 9 adds per video: `kind.json` (kind/1: kind, scores, signals, shots, profile),
+`listen.json` (listen/1: speech, speakers, pitch, words with emphasis, sentences, quality, processing, timeline of
+sound classes, music), `layers.json` (layers/1: layers with type, z, boxes and series per frame, seed),
+`elements_layers.json` (track_elements seeded from the layers), `keyframes.json` (keyframes/1: keys, moves,
+anchor), `text.json` (text/1: words shown, build, said offsets), `vocab.json` (vocab/1: transition, text and
+entrance labels with p), `sync.json` (sync/1: pairs and triggers), `timeline.json` (timeline/1) + `TIMELINE.md`,
+and `edit.score` + `edit.score.json` (score/1). The pack gets `patterns.json` (patterns/1) and `kit/<pattern>/`
+(`component.js`, `params.json` from patterns.py apply, `proof.json` from pattern_proof.py); the fingerprint gets a
+`sync` block. The benchmark lives in `<store>/bench/` (cases with `.truth.json` bench_truth/1, `runs/<case>/`,
+reports bench_report/1). A draft measured by `compare_draft.py measure` has the same files in its own folder. The pack may hold `grade.cube` and `grade.json` (grade/1)
 from lut_fit.py.
 
 **Edit project files** (stage B, `references/stage-b-edit.md`; all created on first use):

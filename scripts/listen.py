@@ -500,7 +500,9 @@ def run(src, voice=None, rest=None, words=None, do_speakers=True, do_music=True)
     else:
         na["timeline"] = "model missing: fetch_model.py ced_mini --yes"
     music_share = ((doc["classes"] or {}).get("music", 0.0) + (doc["classes"] or {}).get("speech+music", 0.0)) if doc["classes"] else None
-    if music_share is not None and music_share < 0.2:
+    if music_share is None:
+        na["music"] = "no sound timeline to say whether music plays (fetch_model.py ced_mini --yes)"
+    elif music_share < 0.2:
         na["music"] = f"music in {music_share:.0%} of the timeline (under 20 %)"
     elif not do_music:
         na["music"] = "skipped (--no-music)"

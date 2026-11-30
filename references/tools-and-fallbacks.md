@@ -77,6 +77,28 @@ them on the CPU). `doctor.py` prints a `[gpu]` line first.
 | content read | `content_read.py` | Gemini (paid, per-run yes, `GEMINI_API_KEY`) or Claude on the sheets (free) | about $0.03-0.10 per short reel | - |
 | fonts | `font_id.py` | none (font_match.py over the fonts on the machine) | - | `font_match.py` by hand |
 | grade LUT | `lut_fit.py` | none | - | the look.json numbers by hand |
+| video kind + analysis profile | `video_kind.py` | `siglip2`: SigLIP 2 base (Google), ONNX by onnx-community (label embeddings shipped; `siglip2_text` only to re-make them) | 95 MB, Apache-2.0 | the measured-signal rules alone |
+| hearing: speech spans | `listen.py` | `silero_vad`: Silero VAD v5, ONNX by istupakov (+ `pip install sherpa-onnx`) | 2 MB, MIT | `not_applicable` |
+| hearing: who speaks when | `listen.py` | `diarization`: pyannote segmentation 3.0 (MIT) + 3D-Speaker CAM++ (Apache-2.0), sherpa-onnx exports | 36 MB | `not_applicable` |
+| hearing: sound class every 0.5 s | `listen.py` | `ced_mini`: CED mini AudioSet tagging, sherpa-onnx export | 10 MB, Apache-2.0 | sound_events.py's music / SFX only |
+| hearing: voice quality | `listen.py` | `dnsmos`: DNSMOS P.835 (Microsoft) | 1 MB, MIT | `not_applicable` |
+| hearing: music genre, mood, instruments | `listen.py` | `clap_music`: LAION larger_clap_music_and_speech, ONNX by Xenova | 207 MB, Apache-2.0 | energy, builds, drops and key only |
+| hearing: pitch and stressed words | `listen.py` | none (librosa pYIN) | - | - |
+| layer stack | `layers.py` | none (OpenCV; rapidocr for text when installed) | - | track_elements.py boxes |
+| keyframes, anchors | `keyframes.py` | none; curves from the `motion-speeds` skill | - | bezier fits only |
+| editing vocabulary | `vocab.py` | its own small classifiers in assets/vocab/ (trained here on synthetic data) | under 1 MB | hard / gradual only |
+| text in time | `text_timeline.py` | rapidocr (exit 3 without it) | - | - |
+| sync graph, triggers | `sync.py` | none | - | - |
+| timeline, edit score | `timeline.py`, `score.py` | none | - | the files one by one |
+| patterns, proof | `patterns.py`, `pattern_proof.py` | none (proof renders through HyperFrames) | - | free-form recipes |
+| the benchmark | `bench.py` (renderer `bench_gen.py`) | none (numpy, Pillow, OpenCV, ffmpeg) | - | - |
+
+Candidates looked at in Plan 9 and **not wired** (each one needs a reason, and the benchmark decides): BiRefNet
+(MIT, matting) and SAM 2.1 small (Apache-2.0): not needed while layers.py's own masks score as they do on the
+benchmark; Grounding DINO (Apache-2.0) and Florence-2 (MIT): encoder-decoder pipelines that need a generation loop
+in ONNX, and Claude already reads the frames; PP-OCRv5 (Apache-2.0): no Hebrew in its recogniser, rapidocr stays;
+Video Depth Anything (Apache-2.0 Small) and TAPIR / SEA-RAFT (no trusted ONNX export); emotion2vec (licence
+"other", PyTorch only): not wired.
 
 Every model is pinned in `fetch_model.py` by size and sha256 and recorded in `<store>/models/MODELS.md` with its
 source and licence; a changed upstream file fails the check and leaves nothing behind. Tell the owner the size and

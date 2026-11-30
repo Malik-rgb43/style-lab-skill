@@ -62,7 +62,7 @@ Type one of these in Claude Code:
 | build | node, hyperframes, ffmpeg | - | no |
 | 3d | blender | - | no |
 | cloud_asr | RUNPOD_API_KEY, RUNPOD_ENDPOINT_ID | - | yes |
-| deep | ffmpeg, numpy | gpu (recommended), onnxruntime (recommended), model_transnetv2 (optional), model_beat_this (optional), model_mel_roformer (optional), model_clap (optional), model_sam2 (optional), model_depth_anything (optional), tokenizers (optional), cv2 (optional), PIL (optional) | no |
+| deep | ffmpeg, numpy | gpu (recommended), onnxruntime (recommended), model_transnetv2 (optional), model_beat_this (optional), model_mel_roformer (optional), model_clap (optional), model_sam2 (optional), model_depth_anything (optional), model_silero_vad (optional), model_ced_mini (optional), model_diarization (optional), model_dnsmos (optional), model_clap_music (optional), model_siglip2 (optional), sherpa_onnx (optional), tokenizers (optional), cv2 (optional), PIL (optional) | no |
 | content_cloud | GEMINI_API_KEY | - | yes |
 | publish | gh | - | no |
 
@@ -100,6 +100,13 @@ Type one of these in Claude Code:
 | model_clap | CLAP SFX labels, 163 MB, Apache-2.0: python scripts/fetch_model.py clap --yes after a yes |
 | model_sam2 | SAM 2.1 tiny element masks, 155 MB, Apache-2.0: python scripts/fetch_model.py sam2 --yes after a yes |
 | model_depth_anything | Depth Anything V2 Small depth maps, 99 MB, Apache-2.0: python scripts/fetch_model.py depth_anything --yes after a yes |
+| model_silero_vad | Silero VAD speech spans (listen.py), 2 MB, MIT: python scripts/fetch_model.py silero_vad --yes after a yes |
+| model_ced_mini | CED mini sound classes every 0.5 s (listen.py), 10 MB, Apache-2.0: python scripts/fetch_model.py ced_mini --yes after a yes |
+| model_diarization | who speaks when (listen.py), 36 MB, MIT + Apache-2.0: python scripts/fetch_model.py diarization --yes after a yes |
+| model_dnsmos | DNSMOS voice quality (listen.py), 1 MB, MIT: python scripts/fetch_model.py dnsmos --yes after a yes |
+| model_clap_music | CLAP music and speech: genre, mood, instruments (listen.py), 207 MB, Apache-2.0: python scripts/fetch_model.py clap_music --yes after a yes |
+| model_siglip2 | SigLIP 2 zero-shot video kind (video_kind.py), 95 MB, Apache-2.0: python scripts/fetch_model.py siglip2 --yes after a yes |
+| sherpa_onnx | pip install sherpa-onnx (speech spans, diarization and sound classes in listen.py) |
 | tokenizers | pip install tokenizers (CLAP labels in sfx_detect.py) |
 | GEMINI_API_KEY | set the GEMINI_API_KEY environment variable (paid content read; per-run yes and price first) |
 | gh | winget install GitHub.cli / brew install gh |

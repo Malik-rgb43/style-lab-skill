@@ -150,6 +150,47 @@ with `fetch_model.py <name> --yes` after the owner's yes, sizes and licences in 
     rhythm (cuts on a beat, cuts on a word start) and `factors-coverage.md` (what is measured per video and the
     command for each missing factor). Read FACTORS.md of every video before the board and before the laws.
 
+**The recovered timeline (Plan 9).** The question an editor asks is "what project file made this", so the
+analysis ends in a timeline, not a description. Run these after steps 1-13 (each skips and says so when its input
+or model is missing; no tool assumes a speaker, speech, text or cuts: a part that cannot apply is
+`not_applicable` with the reason):
+
+15. `video_kind.py <video> --measure measure.json --motion motion.json --listen listen.json --out
+    analysis/<id>/kind.json`: the kind of video (talking head, talking head + graphics, motion graphics, live
+    action, product, screen recording, AI footage, 2D, 3D, podcast, montage, kinetic type, slideshow) and per shot,
+    from measured signals first (grain, flat colour, rectangles, stillness, faces, text, cuts, speech, music) and a
+    SigLIP 2 zero-shot second. Its `profile` (assets/analysis-profiles.json, `video_kind.py profile <kind>`) says
+    which tools matter for this kind and which factors are the point; run those, skip the rest and say so.
+16. `listen.py <video> --voice stems/voice.wav --rest stems/rest.wav --words words.json --out
+    analysis/<id>/listen.json`: the hearing layer: speech spans, who speaks when, the pitch line, the stressed word
+    of each line (pitch and level against the speaker's own, lengthening, the pause before), pace and the end of
+    each sentence, voice quality (DNSMOS), compression and room (reusing sound_events.py), the sound class every
+    0.5 s (CED: speech, music, sfx, ambience, silence) and the music's genre, mood, instruments, energy, builds,
+    drops and key. Stressed words are the strongest trigger in most edits: sync.py uses them.
+17. `layers.py <video> --measure measure.json --words words.json --out analysis/<id>/layers.json`: the layer stack:
+    every layer's life, box per frame, type (footage, graphic, text, caption, ui, overlay: from grain, flat colours,
+    OCR and place, each with its reason), z order, opacity, soft edge, shadow, corner radius and colours.
+18. `keyframes.py analysis/<id>/layers.json --elements elements_layers.json --faces measure.json --out
+    analysis/<id>/keyframes.json` (the elements file from `track_elements.py <video> --layers layers.json`): the
+    fewest keys per layer and property, each move on its motion-speeds curve (or `custom` with its measured keys),
+    holds, stepped rate, the rebuild error, and the anchor (attached to another layer, to the face, or a place in
+    the frame).
+19. `text_timeline.py <video> --layers layers.json --words words.json --out analysis/<id>/text.json`: per word on
+    screen, the frame it is shown, the build order, and the offset from the same word being said.
+20. `vocab.py label <pack> --id <id>`: the editor's names: transition kind, text reveal kind, layer entrance kind,
+    each with p (under 0.6 = "unsure" with the top 3). The models ship in assets/vocab/ with their held-out accuracy
+    (`vocab.py info`).
+21. `sync.py <pack> --id <id>`: which events are locked together (word, stress, beat, downbeat, SFX, cut, layer in
+    and out, motion peak, text word) and by how many frames, and each layer's trigger.
+22. `timeline.py build <pack> --id <id>`: everything above in `timeline.json` and a readable `TIMELINE.md` per shot.
+    decompose.py and the board read it. Then `score.py from-timeline <pack> --id <id>` writes the edit score
+    (`edit.score`): the same edit in a few hundred lines a model reads and writes (stage B builds from scores).
+23. **Measure the measurer.** After any change to an analysis tool, run the benchmark (`bench.py score` on the
+    clean and the degraded set, then `bench.py compare` with the last report). It renders test videos whose every
+    layer, keyframe, curve, transition, text reveal and sound is known, so each tool has a number: precision,
+    recall, frame errors, curve RMSE, kind accuracy. A change that makes a number worse is not kept. The clean set
+    is an upper bound (social video is compressed and layers hide each other): report both.
+
 Then **you watch**. Open the sheets of each video and write `<pack>/analysis/<id>/events.manual.json`:
 `[{t, type, label, attrs}]` with what only a viewer sees: props, the kind of B-roll, metaphors,
 a reveal, a joke, a real person or outlet on screen. One event per moment, with its time. Fix a
@@ -204,8 +245,19 @@ used (which kind of line). Wait for the owner's yes.
 
 ## A5. Reproduction recipes (how each element is made again)
 
-One recipe per element kind the style uses (a B-roll kind, a text card, a 3D object, an AI image,
-an animated still...):
+**Code-built elements are patterns, not free-form recipes.** `patterns.py mine <pack>` clusters the timeline
+tracks of the training videos by structure (type, anchor, size, entrance and curve family, exit, trigger,
+attachment) into `patterns.json`: slots (what content goes in), structure (with spreads) and skin (colours,
+radius, shadow) kept apart, the sound paired with it and the evidence (`V03@12.4`). A pattern needs 2 videos; the
+rest are one-offs. Then you name each pattern and write its `when` (which kind of line calls for it) from the
+videos' OUTSIDE, and build it as a DATA-driven HyperFrames component in `<pack>/kit/<pattern>/component.js`
+(`build(root, params, tl, at)`: slots + skin tokens + structure params; write it with the hyperframes skill).
+Prove it: render it with a reference's own content at the reference's timing and run
+`pattern_proof.py run <pack> --pattern P3 --ref V03@12.4 --render kit/P3/proof.mp4`; a pattern is `proven` when
+its anchor (3 %), size (10 %), entrance start and length (2 frames) and curve (RMSE 0.05) are inside tolerance.
+`patterns.py show <pack> --md` feeds the board's patterns section; `patterns.py check <pack>` validates.
+
+For everything else (a B-roll kind, a 3D object, an AI image, an animated still...), one recipe per element kind:
 
     assets_log.py recipe add <pack> --kind <kind> --how <ai_image+i2v|ai_video|stock|code|3d|screen>
         --look '<json from look.json>' --motion '<json from motion.json>' --prompt-template "<...>"
