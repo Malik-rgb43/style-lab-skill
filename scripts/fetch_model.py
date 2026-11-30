@@ -137,6 +137,103 @@ MODELS = {
         "use": "dense point tracks in track_elements.py --engine cotracker3 (needs the cotracker package and torch; "
                "non-commercial licence: training study only, the default engine is OpenCV)",
     },
+    # ---- Plan 9, the hearing layer (listen.py) and the video kind (video_kind.py)
+    "silero_vad": {
+        "file": "silero_vad.onnx",
+        "url": f"{HF}/istupakov/silero-vad-onnx/resolve/main/silero_vad.onnx",
+        "source": "Silero VAD v5 (github.com/snakers4/silero-vad), ONNX huggingface.co/istupakov/silero-vad-onnx, "
+                  "MIT licence",
+        "licence": "MIT",
+        "bytes": 2327524,
+        "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+        "use": "exact speech spans without a transcript in listen.py",
+    },
+    "ced_mini": {
+        "dir": "ced_mini",
+        "files": [
+            {"file": "model.int8.onnx",
+             "url": f"{HF}/k2-fsa/sherpa-onnx-ced-mini-audio-tagging-2024-04-19/resolve/main/model.int8.onnx",
+             "bytes": 10451715, "sha256": "ff29f39f9fbe637f72535160e9d006d61d872fdab0fce838672265b9b38cf946"},
+            {"file": "class_labels_indices.csv",
+             "url": f"{HF}/k2-fsa/sherpa-onnx-ced-mini-audio-tagging-2024-04-19/resolve/main/class_labels_indices.csv",
+             "bytes": 14675, "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"},
+        ],
+        "source": "CED mini audio tagging (Dinkel et al. 2023, github.com/RicherMans/CED, Apache-2.0), sherpa-onnx "
+                  "export huggingface.co/k2-fsa/sherpa-onnx-ced-mini-audio-tagging-2024-04-19 (Apache-2.0)",
+        "licence": "Apache-2.0",
+        "use": "the sound timeline in listen.py: the 527 AudioSet classes every 0.5 s (speech, music, SFX, ambience)",
+    },
+    "diarization": {
+        "dir": "diarization",
+        "files": [
+            {"file": "segmentation.onnx",
+             "url": f"{HF}/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.onnx",
+             "bytes": 5992913, "sha256": "220ad67ca923bef2fa91f2390c786097bf305bceb5e261d4af67b38e938e1079"},
+            {"file": "embedding.onnx",
+             "url": f"{HF}/csukuangfj/speaker-embedding-models/resolve/main/"
+                    "3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
+             "bytes": 29596979, "sha256": "98daf9bcf1c8abf3db374fec4c27a5eda7c58705bb3f180d057b085a72a88bb5"},
+        ],
+        "source": "pyannote segmentation 3.0 (MIT, sherpa-onnx export huggingface.co/csukuangfj/"
+                  "sherpa-onnx-pyannote-segmentation-3-0) + 3D-Speaker CAM++ VoxCeleb embedding (Apache-2.0, "
+                  "huggingface.co/csukuangfj/speaker-embedding-models)",
+        "licence": "MIT + Apache-2.0",
+        "use": "who speaks when in listen.py (sherpa-onnx offline speaker diarization)",
+    },
+    "dnsmos": {
+        "file": "dnsmos_sig_bak_ovr.onnx",
+        "url": "https://github.com/microsoft/DNS-Challenge/raw/master/DNSMOS/DNSMOS/sig_bak_ovr.onnx",
+        "source": "DNSMOS P.835 (Microsoft DNS Challenge, github.com/microsoft/DNS-Challenge), MIT licence",
+        "licence": "MIT",
+        "bytes": 1157965,
+        "sha256": "269fbebdb513aa23cddfbb593542ecc540284a91849ac50516870e1ac78f6edd",
+        "use": "voice quality in listen.py: signal, background and overall scores (1-5) per 9 s",
+    },
+    "clap_music": {
+        "dir": "clap_music",
+        "files": [
+            {"file": "audio_model_quantized.onnx",
+             "url": f"{HF}/Xenova/larger_clap_music_and_speech/resolve/main/onnx/audio_model_quantized.onnx",
+             "bytes": 78155433, "sha256": "021dd4fb962b4ed20cc3a6730b09e0ccf9f9c49931047032118a3b64828513a6"},
+            {"file": "text_model_quantized.onnx",
+             "url": f"{HF}/Xenova/larger_clap_music_and_speech/resolve/main/onnx/text_model_quantized.onnx",
+             "bytes": 126603262, "sha256": "8f9f29c5f6adee917553d4b3a70729c731c0d18b88efca0ae67c1a1fc278f3b6"},
+            {"file": "tokenizer.json",
+             "url": f"{HF}/Xenova/larger_clap_music_and_speech/resolve/main/tokenizer.json",
+             "bytes": 2108774, "sha256": "dc239041d98de27ffc3975473a1a23e3db4c937b23c138c38bbc66588bd247e5"},
+        ],
+        "source": "LAION CLAP larger_clap_music_and_speech (huggingface.co/laion/larger_clap_music_and_speech, "
+                  "Apache-2.0), ONNX huggingface.co/Xenova/larger_clap_music_and_speech",
+        "licence": "Apache-2.0",
+        "use": "music character in listen.py (genre, mood, instruments by zero-shot), trained on music and speech",
+    },
+    "siglip2": {
+        "dir": "siglip2",
+        "files": [
+            {"file": "vision_model_quantized.onnx",
+             "url": f"{HF}/onnx-community/siglip2-base-patch16-224-ONNX/resolve/main/onnx/vision_model_quantized.onnx",
+             "bytes": 94553333, "sha256": "5f2b401c1a4fc095702a5d45348e17ad46c4f87064085365b43c6e8eaa5c0070"},
+        ],
+        "source": "SigLIP 2 base patch16 224 (Google, huggingface.co/google/siglip2-base-patch16-224, Apache-2.0), "
+                  "ONNX huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX; the label text embeddings are "
+                  "shipped in assets/video-kind-labels.json (made once with the text model)",
+        "licence": "Apache-2.0",
+        "use": "the zero-shot second opinion of video_kind.py (picture embedding against the kind labels)",
+    },
+    "siglip2_text": {
+        "dir": "siglip2",
+        "files": [
+            {"file": "text_model_quantized.onnx",
+             "url": f"{HF}/onnx-community/siglip2-base-patch16-224-ONNX/resolve/main/onnx/text_model_quantized.onnx",
+             "bytes": 283438275, "sha256": "3a0603d3a00c05a80a6ded4743c16aaac7b1e62cdcc7e362e7ce418659b96400"},
+            {"file": "tokenizer.json",
+             "url": f"{HF}/onnx-community/siglip2-base-patch16-224-ONNX/resolve/main/tokenizer.json",
+             "bytes": 34363039, "sha256": "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322"},
+        ],
+        "source": "SigLIP 2 text tower (same source and licence as siglip2)",
+        "licence": "Apache-2.0",
+        "use": "only to re-make the label embeddings (video_kind.py labels --rebuild); not needed to classify",
+    },
 }
 TIMEOUT_S = 60
 

@@ -46,6 +46,11 @@ SOURCES = {
     "creator": ("creator.json", "Claude writes it (references/creator-mind.md)"),
     "fonts": ("fonts.json", "font_id.py <video> --content content.json --out analysis/<id>/fonts.json"),
     "words": ("words.json", "transcribe_words.py <video> --out analysis/<id>/words.json"),
+    "kind": ("kind.json", "video_kind.py <video> --measure measure.json --motion motion.json --listen listen.json "
+                          "--out analysis/<id>/kind.json"),
+    "listen": ("listen.json", "listen.py <video> --voice stems/voice.wav --rest stems/rest.wav --words words.json "
+                              "--out analysis/<id>/listen.json"),
+    "timeline": ("timeline.json", "layers.py, keyframes.py, then timeline.py build <pack> --id <id>"),
 }
 BEAT_TOL_F = 2
 WORD_TOL_S = 0.15
@@ -209,6 +214,20 @@ def rhythm(d):
             if isinstance(d.get("beats"), dict) else None}
 
 
+def timeline_summary(tl):
+    """The recovered timeline in a few numbers: tracks by type, entrance labels, transitions by kind."""
+    if not isinstance(tl, dict):
+        return None
+    types, enters, trans = {}, {}, {}
+    for t in tl.get("tracks") or []:
+        types[t["type"]] = types.get(t["type"], 0) + 1
+        lab = (t.get("enter") or {}).get("label") or "cut"
+        enters[lab] = enters.get(lab, 0) + 1
+    for x in tl.get("transitions") or []:
+        trans[x["kind"]] = trans.get(x["kind"], 0) + 1
+    return {"tracks": len(tl.get("tracks") or []), "types": types, "enters": enters, "transitions": trans}
+
+
 def decompose(adir):
     d = load(adir)
     if not isinstance(d.get("measure"), dict):
@@ -231,6 +250,12 @@ def decompose(adir):
                       "type": [{"text": t.get("text"), "closest": (t.get("results") or [{}])[0].get("family"),
                                 "guess": t.get("font_guess")} for t in (d.get("fonts") or {}).get("texts") or []]},
            "shots": shot_rows(d, objects),
+           "kind": {"kind": (d.get("kind") or {}).get("kind"), "mixed_with": (d.get("kind") or {}).get("second")
+                    if (d.get("kind") or {}).get("mixed") else None,
+                    "profile_ran": ((d.get("kind") or {}).get("profile") or {}).get("kind")} if d.get("kind") else None,
+           "hearing": {k: (d.get("listen") or {}).get(k) for k in ("classes", "delivery", "quality", "speakers")}
+           if d.get("listen") else None,
+           "timeline": timeline_summary(d.get("timeline")),
            "measured": sorted(k for k, v in d.items() if v is not None),
            "missing": {k: SOURCES[k][1] for k, v in d.items() if v is None},
            "dropped_non_objects": sorted(k for k, v in objects.items() if v is False)}
@@ -241,6 +266,14 @@ def to_md(doc):
     L = [f"# Factors of {doc['id']} ({doc['duration_s']:.1f} s)", "",
          "Outside = what the viewer gets and why. Inside = how it is made. Measured, never scored.", ""]
     o, i = doc["outside"], doc["inside"]
+    if doc.get("kind"):
+        k = doc["kind"]
+        L.append(f"**Video kind:** {k['kind']}" + (f" (mixed with {k['mixed_with']})" if k.get("mixed_with") else "")
+                 + f"; analysis profile that ran: {k.get('profile_ran') or 'none'}")
+    if doc.get("timeline"):
+        t = doc["timeline"]
+        L.append(f"**Timeline:** {t['tracks']} tracks {t['types']}; entrances {t['enters']}; "
+                 f"transitions {t['transitions']}")
     if o.get("format"):
         L.append(f"**Format:** {o['format']}")
     sh = o.get("spoken_hook") or {}

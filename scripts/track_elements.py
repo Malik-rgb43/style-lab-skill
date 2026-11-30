@@ -7,10 +7,12 @@ track_motion.py finds moves from what changes on screen; this tool starts from W
 label, from content.json or given by hand) and follows that one thing through its shot, so a card, a word or a
 product keeps its identity and its real speed curve.
 
-    track_elements.py <video> --out <dir>/elements.json [--content content.json] [--measure measure.json]
+    track_elements.py <video> --out <dir>/elements.json [--layers layers.json] [--content content.json] [--measure measure.json]
                       [--boxes boxes.json] [--motion motion.json] [--width 480]
 
 Seeds (where each element is and when), first found wins:
+  --layers    layers.json of layers.py (one seed per layer at its rest frame, ids kept: keyframes.py --elements
+              joins the tracks back to the layers)
   --boxes     [{id?, label, t, box_2d: [ymin, xmin, ymax, xmax] 0..1000}]
   --content   content.json frames[].elements (the same label in following frames is one element; first sighting)
   --measure   measure.json text boxes with h_pct >= 4 ([x, y, w, h] fractions), one per box position
@@ -118,6 +120,18 @@ def seeds_from_content(doc):
     for s in out:
         s.pop("key")
         s.pop("last")
+    return out
+
+
+def seeds_from_layers(doc):
+    """One seed per layer of layers.json (its box at the rest frame); the overlay of the whole frame is skipped."""
+    out = []
+    for L in (doc or {}).get("layers") or []:
+        s = L.get("seed")
+        if not s or L.get("type") == "overlay":
+            continue
+        out.append({"id": L["id"], "label": L.get("text") or L["type"], "kind": L["type"], "t": float(s["t"]),
+                    "box": _box_from_2d(s["box_2d"]), "from": "layers"})
     return out
 
 
@@ -560,6 +574,7 @@ def main(argv=None):
     ap.add_argument("--content")
     ap.add_argument("--measure")
     ap.add_argument("--boxes")
+    ap.add_argument("--layers", help="layers.json of layers.py: one seed per layer (it supersedes the other seeds)")
     ap.add_argument("--motion", help="motion.json to receive elements_v2")
     ap.add_argument("--engine", choices=["opencv"], default="opencv")
     ap.add_argument("--width", type=int, default=480)
@@ -574,7 +589,9 @@ def main(argv=None):
     rd = lambda p: store.read_json(Path(p), None) if p else None  # noqa: E731
     measure = rd(a.measure)
     seeds = []
-    if a.boxes:
+    if a.layers:
+        seeds = seeds_from_layers(rd(a.layers))
+    if not seeds and a.boxes:
         seeds = seeds_from_boxes(rd(a.boxes))
     if not seeds and a.content:
         seeds = seeds_from_content(rd(a.content))

@@ -1,0 +1,85 @@
+{
+ "schema": "analysis_profiles/1",
+ "note": "video_kind.py names the kind; stage A2 runs the profile's tools in order. A tool not listed is skipped (and listed as skipped, never as empty). Every profile keeps the base tools.",
+ "base": ["measure_video", "shots", "listen", "video_kind", "look", "sound_events"],
+ "kinds": {
+  "talking_head": {
+   "tools": ["stems", "transcribe_words", "listen", "track_motion", "reframe", "depth", "layers", "keyframes", "text_timeline", "sync"],
+   "settings": {"layers": {"seeds": "text,change"}, "depth": {"every": 1.0}},
+   "factors": ["cut rhythm on words and pauses", "punch-in zooms (scale, curve, length)", "word stress against cuts and zooms", "captions: style, words per card, reveal", "headroom and framing", "voice delivery: pace, pauses, stress, quality"],
+   "skip": {"track_elements": "few designed elements; layers.py seeds from text and change regions instead"}
+  },
+  "talking_head_graphics": {
+   "tools": ["stems", "transcribe_words", "listen", "track_motion", "layers", "masks", "keyframes", "depth", "text_timeline", "vocab", "sync", "font_id"],
+   "settings": {"layers": {"seeds": "content,text,change"}, "masks": {"every": 0.25}},
+   "factors": ["elements over the speaker: anchor to the face, size, entrance curve", "text built with the words (offset said vs shown)", "SFX on element entrances", "z order: graphics in front of or behind the speaker", "caption style", "voice stress against visual events"],
+   "skip": {}
+  },
+  "motion_graphics": {
+   "tools": ["track_motion", "layers", "masks", "keyframes", "track_elements", "text_timeline", "vocab", "sync", "font_id", "beats", "sfx_detect"],
+   "settings": {"layers": {"seeds": "change,text,content"}, "track_motion": {"analysis_width": 480}},
+   "factors": ["layer stack and z order", "keyframe curves per property and their families", "stagger offsets", "holds and exits", "stepped animation", "transitions by kind", "text reveal kinds", "SFX and beats against motion peaks", "palette and type"],
+   "skip": {"reframe": "no speaker", "transcribe_words": "only when listen.py finds speech"}
+  },
+  "live_action": {
+   "tools": ["track_motion", "depth", "shots", "lut_fit", "beats", "listen", "vocab"],
+   "settings": {"depth": {"every": 0.5}},
+   "factors": ["shot scale (extreme close-up .. wide)", "camera move kind (static, pan, tilt, push, pull, handheld)", "lens and depth of field", "grade (lut_fit)", "cut rhythm against music", "match cuts", "speed ramps and freeze frames"],
+   "skip": {"track_elements": "no designed elements to follow", "layers": "a filmed plate has no layer stack; run it only for added titles", "text_timeline": "only when titles are on screen"}
+  },
+  "product_brand": {
+   "tools": ["track_motion", "depth", "layers", "masks", "keyframes", "lut_fit", "beats", "sfx_detect", "listen", "vocab", "sync", "font_id"],
+   "settings": {"layers": {"seeds": "change,content"}},
+   "factors": ["hero product framing and scale", "camera moves on the product (orbit, push, reveal)", "depth of field", "grade", "type and end card", "music build against cuts", "SFX on reveals"],
+   "skip": {}
+  },
+  "screen_recording": {
+   "tools": ["track_motion", "layers", "keyframes", "text_timeline", "listen", "vocab", "sync"],
+   "settings": {"track_motion": {"analysis_width": 480}, "layers": {"seeds": "change,text"}},
+   "factors": ["cursor path and clicks", "zooms into the UI (scale, curve, where)", "callouts and highlights", "pace of steps against narration", "UI changes vs cuts"],
+   "skip": {"depth": "a flat screen has one depth layer", "reframe": "no speaker"}
+  },
+  "ai_generated": {
+   "tools": ["shots", "track_motion", "depth", "lut_fit", "listen", "beats", "vocab"],
+   "settings": {},
+   "factors": ["shot length and cut rhythm", "camera move kind per shot", "morphs and generative transitions", "grade consistency between shots", "music against cuts"],
+   "skip": {"track_elements": "generated pixels drift: identities are not stable"}
+  },
+  "animation_2d": {
+   "tools": ["track_motion", "layers", "keyframes", "vocab", "beats", "sfx_detect", "listen"],
+   "settings": {"track_motion": {"analysis_width": 480}},
+   "factors": ["frames per drawing (on twos, threes)", "holds", "squash and stretch (scale curves with overshoot)", "palette", "SFX sync"],
+   "skip": {"depth": "drawn planes", "lut_fit": "no grade on flat colour"}
+  },
+  "animation_3d": {
+   "tools": ["track_motion", "depth", "keyframes", "layers", "lut_fit", "beats", "sfx_detect", "listen", "vocab"],
+   "settings": {},
+   "factors": ["camera moves and their curves", "depth of field", "object animation curves", "lighting and grade", "SFX sync"],
+   "skip": {}
+  },
+  "podcast": {
+   "tools": ["stems", "transcribe_words", "listen", "shots", "reframe", "text_timeline", "sync"],
+   "settings": {"listen": {"speakers": true}},
+   "factors": ["who speaks when and the cut to the speaker", "reaction shots", "captions", "B-roll inserts against topics", "voice quality"],
+   "skip": {"track_elements": "few designed elements", "depth": "a studio set"}
+  },
+  "montage": {
+   "tools": ["shots", "beats", "listen", "track_motion", "depth", "lut_fit", "vocab", "sync"],
+   "settings": {"shots": {"threshold": 0.4}},
+   "factors": ["cut-on-beat share and offset", "shot length curve over the piece", "match cuts", "transition kinds", "speed ramps", "grade"],
+   "skip": {"track_elements": "shots too short to follow elements", "transcribe_words": "only when listen.py finds speech"}
+  },
+  "kinetic_type": {
+   "tools": ["track_motion", "layers", "keyframes", "text_timeline", "vocab", "sync", "font_id", "beats", "listen"],
+   "settings": {"layers": {"seeds": "text,change"}, "text_timeline": {"every": 1}},
+   "factors": ["text reveal kinds", "word timing against the voice or beat", "type scale tiers", "layout per card", "transitions between cards", "palette"],
+   "skip": {"depth": "flat type", "reframe": "no speaker"}
+  },
+  "slideshow": {
+   "tools": ["shots", "track_motion", "beats", "listen", "lut_fit", "vocab", "text_timeline"],
+   "settings": {},
+   "factors": ["hold length per still", "Ken Burns moves (scale and pan curves)", "transition kinds", "cuts against music", "titles"],
+   "skip": {"track_elements": "still images", "depth": "optional"}
+  }
+ }
+}
