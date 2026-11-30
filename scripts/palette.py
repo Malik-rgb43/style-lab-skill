@@ -9,6 +9,14 @@ Commands:
     palette.py <hex> [--json]                                  print the three proposals
     palette.py <hex> --save <client> --pick monochrome|analogous|accent
                                                                write one into the client profile `palette`
+    palette.py --from-video <clip> [--n 5] [--json]            accent candidates taken from the footage
+
+--from-video is for a video with no brand colour: the accent comes from what is already in the shot (the
+speaker's shirt, a lamp, a window, the wall). Frames across the clip are clustered in OKLab (k=8, the same
+clustering as measure_video.py); clusters too grey (chroma under 0.05), too dark or too bright are dropped,
+near twins (CIEDE2000 under 12) are merged, and the rest are ranked by chroma x sqrt(share). The owner
+picks one; then `palette.py <that hex>` makes the three palettes as usual (the neutrals are already
+tinted toward the brand hue, so white and black lean toward the picked accent).
 """
 import argparse
 import datetime as dt
@@ -492,6 +500,38 @@ def save(client_key, source_hex, kind):
     return 0
 
 
+CAND_MIN_C, CAND_L = 0.05, (0.25, 0.90)
+
+
+def accent_candidates(rgb_frames, n=5):
+    """[{hex, share, L, C, score}] best first: the colourful colours of the footage."""
+    import measure_video as mv
+    pal = mv.shot_palette(rgb_frames, k=8)
+    rows = []
+    for e in pal:
+        L, C, H = hex_to_oklch(e["hex"])
+        if C < CAND_MIN_C or not CAND_L[0] <= L <= CAND_L[1]:
+            continue
+        rows.append({"hex": e["hex"], "share": e["share"], "L": round(L, 3), "C": round(C, 3),
+                     "score": round(C * math.sqrt(e["share"]), 4)})
+    rows.sort(key=lambda r: -r["score"])
+    out = []
+    for r in rows:
+        if all(delta_e2000(r["hex"], o["hex"]) >= 12 for o in out):
+            out.append(r)
+    return out[:max(1, n)]
+
+
+def from_video(clip, n=5, frames=24):
+    import measure_video as mv
+    info = mv.probe(clip)
+    rgb = mv.decode_rgb(clip, width=64)
+    if len(rgb) == 0:
+        raise ValueError("no frames decoded")
+    idx = sorted(set(int(i) for i in __import__("numpy").linspace(0, len(rgb) - 1, min(frames, len(rgb)))))
+    return {"clip": str(clip), "duration_s": info.get("duration_s"), "candidates": accent_candidates(rgb[idx], n)}
+
+
 def main(argv=None):
     import store
     return store.exit_on_lock_timeout(_main, argv)
@@ -500,12 +540,38 @@ def main(argv=None):
 def _main(argv=None):
     import store
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("hex")
+    p.add_argument("hex", nargs="?")
+    p.add_argument("--from-video", metavar="CLIP")
+    p.add_argument("--n", type=int, default=5)
     p.add_argument("--json", action="store_true")
     p.add_argument("--save", metavar="CLIENT")
     p.add_argument("--pick", choices=KINDS)
     args = p.parse_args(argv)
     store.print_utf8()
+    if args.from_video:
+        if not Path(args.from_video).is_file():
+            print(f"no such clip: {args.from_video}", file=sys.stderr)
+            return 2
+        try:
+            doc = from_video(args.from_video, args.n)
+        except FileNotFoundError:
+            print("error: ffmpeg/ffprobe not found on PATH", file=sys.stderr)
+            return 3
+        except (ValueError, RuntimeError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(doc, indent=2, ensure_ascii=False))
+        elif not doc["candidates"]:
+            print("לא נמצא צבע בולט בצילום (הכול אפור או כהה מדי): בחרו צבע ידנית")
+        else:
+            for i, c in enumerate(doc["candidates"], 1):
+                print(f"{i}. {c['hex']}  חלק {c['share']:.0%}  בהירות {c['L']}  רוויה {c['C']}")
+            print("בחירה: palette.py <hex>  (שלוש פלטות מהצבע שנבחר)")
+        return 0
+    if not args.hex:
+        print("give a hex colour or --from-video <clip>", file=sys.stderr)
+        return 1
     try:
         src = parse_hex(args.hex)
     except ValueError as e:

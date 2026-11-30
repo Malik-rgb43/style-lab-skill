@@ -59,6 +59,14 @@ Cite the board callout or the law it came from.)
 "show the real tool working"; "one idea per beat, never repeated". See style-lab
 references/craft-rules.md for the general ones; write only what is specific here.>
 
+## Lookbook
+`LOOKBOOK.md` beside STYLE.md, one page a person can read in a minute: each palette with its roles
+(and which scene types use the dark or the light one), each font with its role and weights (the light
+running text, the heavy or special emphasis word), shapes (corner radius, stroke width, which shape
+means what: a circle for a person, a rounded card for an item), backgrounds (each kind with its
+texture), the icon style, and the assets the style uses (with their licence lines from ASSETS.md).
+Numbers come from the board callouts and the fingerprint, never eyeballed.
+
 ## Look (from look.json)
 - Grain <std, size px>; vignette <falloff>; tone <black/white points, contrast>; split toning
   <shadow and highlight tint>; halation <yes/no>; text finish <stroke px, shadow, glow>.

@@ -24,8 +24,9 @@ time, and name the step ("שלב A2: מדידת הסרטונים"). All pages th
 room) are in the course design: RTL Hebrew, Karantina / Heebo, white-black-violet.
 
 Inspiration: the two-phase workflow (train from ~20 references and a board, then edit with a
-human-made plan) came from Joseph's YouTube video on editing talking-head videos with Claude
-(https://youtu.be/g9xoKm5DEeU). Nothing is copied from it; pages, scripts, rules and the review
+human-made plan) came from Joseph's YouTube videos on editing with Claude
+(https://youtu.be/g9xoKm5DEeU, https://youtu.be/TxiP5B4TzTU, https://youtu.be/lnF3TUIWkO4,
+https://youtu.be/7g9Qm1e00zU). Nothing is copied from them; pages, scripts, rules and the review
 loop are our own, tested on 13 Reels.
 
 ## The idea in one paragraph
@@ -102,8 +103,10 @@ The full procedure, with every command, is `references/stage-a-train.md`. In sho
    `events.manual.json` (only what the measurements miss: a measured cut is never written again) and
    `creator.json` (`references/creator-mind.md`).
 4. **The style board (checkpoint 1), before any law.** Frames every 0.5 s and contact sheets,
-   categories, 100-150 thumbs, `board.json` (`references/board-and-plan-spec.md`) with callouts measured
-   in A2 and draft "why" answers; `board.html` from `assets/board-template.html`, published as an
+   the constants first (layout, type, colour, backgrounds, shapes: what never changes between scene
+   types), then categories with their share of screen time, 100-150 thumbs, `board.json`
+   (`references/board-and-plan-spec.md`) with callouts measured in A2 and draft "why" answers
+   (design, colours, effects, animations, and when it is used); `board.html` from `assets/board-template.html`, published as an
    artifact. **Stop and wait** for the owner's notes; a wrong board trains a wrong style.
 5. **A3 hold-out first** (`prove.py holdout-pick`), then `fingerprint.py`, `laws.py`, `creator.py synth`
    on the training set; `lang.py adapt` when the target language differs.
@@ -114,7 +117,8 @@ The full procedure, with every command, is `references/stage-a-train.md`. In sho
 8. **A7 prove.** Hold-out predicted from transcripts only, 3 recreation moments, `prove.py qa`, the
    graph view, cover candidates (`cover.py candidates`, owner picks, `styles.py set-cover`), then
    `styles.py set-status <slug> ready` (gated by proof.json and the recipe tests).
-9. **Package.** `STYLE.md` and the style skill from `references/style-skill-template.md`: numbered,
+9. **Package.** `STYLE.md`, `LOOKBOOK.md` (palettes, font roles and weights, shapes, backgrounds,
+   icon style, assets) and the style skill from `references/style-skill-template.md`: numbered,
    measured rules, each with its principle; tokens mapped onto the brand; the "Review-round rules"
    marker pair. Optional: a tested component kit in `kit/`. Save the skill to
    `~/.claude/skills/style-<slug>/SKILL.md`; fill `requires`. Tell the user the style's name and that
@@ -144,12 +148,18 @@ Run `doctor.py --style <slug>` before planning; a missing `required` connection 
 4. `cut.py raw.mp4 words.aligned.json keep.json --out <stem> --preset reels|lesson|vsl`
    (reels: Reels, lesson: lessons, vsl: VSLs/talking heads, then `tighten.py <stem> --out <o>`).
 5. `check_cut.py <final stem>` (for vsl the tighten output) until clean or every item is
-   explained; only then planning, on `<final stem>.mp4` and `<final stem>.words.json`. `cut_silences.py`/`verify_cut.py`: fallback, user must accept.
+   explained; only then planning, on `<final stem>.mp4` and `<final stem>.words.json`.
+6. A wide source for a tall edit: `reframe.py <final stem>.mp4 --out <stem>.9x16` keeps the face on
+   the vertical centre line (calm path, cuts with the shots); plan on the reframed clip.
+`cut_silences.py`/`verify_cut.py`: fallback, user must accept.
 
 ### B2-B5. Plan, cost gate, frames, motion, build (details: `references/stage-b-edit.md`)
 1. **B2 plan** (show it unasked): read `lessons.py rules`; beats into `plan.json`; `plan.py candidates`;
    3 options per beat (a law when one fires, a banked idea when one fits, a new invention as the wild
-   card), each answering the five design questions (`references/craft-rules.md` §1); `plan.py finalize`;
+   card), each answering the five design questions (`references/craft-rules.md` §1); the first beat
+   carries `hook` (speaker, phrase, visual) and the plan follows the rhythm rules (craft-rules §1b:
+   callbacks, transitions back to the face, a name card for a new speaker); `plan.py finalize` (its
+   `note:` lines compare the plan's A-roll share with the style's and check the hook);
    the page (Studio, or `pickpage.py export --step plan`). Say when taste decided a recommendation.
 2. **Cost gate** (AI beats): `genprep.py add` per item, prices with `spend.py price set`,
    `spend.py estimate` → the owner's yes → `spend.py approve --owner-words --total` → `spend.py next` /
@@ -163,7 +173,9 @@ Run `doctor.py --style <slug>` before planning; a missing `required` connection 
    (`studio_artifact.py build`, then on "בחרתי" read its `actions` rows and `studio_artifact.py apply`);
    else the local `studio.py` (background, give the owner its link). `references/studio.md`; then
    `picks.py sync`. Without either: the exported page, a pasted text → `pickpage.py import`.
-5. **Build**: captions first (`buildcheck.py captions-done`), beats in order (`start-beat`/`beat-done`),
+5. **Build**: first the asset list (per beat what is needed, its source and licence, logged with
+   `assets_log.py`; anything missing is asked for, never invented); the owner's own reference images
+   (`owner_refs`, from "ref:" in a plan note) are the design target of their beats; captions first (`buildcheck.py captions-done`), beats in order (`start-beat`/`beat-done`),
    the first 2 non-a-roll beats compared with their picked frames (`compare`), AI beats animated from a
    passed still (`genprep.py animate`, the recipe's camera curve in code), then `checklist`, ticks,
    one `draft` per round, `prove.py qa` on it, post ticks, `present`. Say plainly that a first draft is
@@ -180,7 +192,11 @@ owner's yes (`lessons.py approve`) makes it a rule, then fix it in every video. 
 `revisions.md`. After each round ask: "יש עוד הערות, או שאפשר לעבור לסאונד ולרינדור הסופי?"
 
 ### B7. Sound, final and the ideas bank
-Sound per `references/craft-rules.md` (SFX on visible events, a file at most twice and never
+Sound starts with the cue sheet: `measure_video.py` + `track_motion.py` on the approved draft, then
+`cues.py draft` (every visible event, the SFX kind the references use for it, the style's density and
+level), `cues.py sheet` for the owner, files chosen from the sound libraries, `cues.py check`; music
+as a shortlist of 3-5 licensed tracks, `cues.py previews` (10 s under the voice), the owner picks.
+Rules per `references/craft-rules.md` §7 (SFX on visible events, a file at most twice and never
 twice within 4 s, -15 to -20 dB under the voice; instrumental music ducked, final about -14
 LUFS), only sound the user is licensed to use. **Final render only on the owner's explicit
 OK**, then a 2.5 s contact-sheet check for empty frames and leftovers, delivery with

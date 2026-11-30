@@ -35,9 +35,10 @@ Nothing in the skill folder holds user data. Footage, builds and renders stay in
 **Style pack and project folders** (where phase A and phase B write):
 ```
 <pack>/  refs/ sources.md  analysis/  board/ (board.json board.html thumbs/)  animations.json
-         library/<V01-A06 title>/  STYLE.md (numbered rules, tokens, motion, sound)  kit/
+         library/<V01-A06 title>/  STYLE.md (numbered rules, tokens, motion, sound)  LOOKBOOK.md  kit/
 <project>/edits/<clip>/  raw/ words.json edit_ready.mp4 edit_ready.words.json plan.json
          plan.html build/ assets/ renders/ revisions.md SOURCES.md
+         <stem>.9x16.mp4 + .reframe.json (reframe.py)  cues.json cues.md music-previews/ (cues.py)
 ~/.claude/skills/style-<slug>/SKILL.md   the generated style skill
 ```
 `refs/` videos are local study copies, never published.

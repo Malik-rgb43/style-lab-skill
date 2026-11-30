@@ -264,6 +264,8 @@ def _words_of(words_doc):
             continue
         txt = w.get("w", w.get("word"))
         st = w.get("start")
+        if not _num(st) and _num(w.get("start_ms")):
+            st = w["start_ms"] / 1000.0  # transcribe_words.py / transcribe_cloud_ivrit.py write ms
         if isinstance(txt, str) and _num(st):
             out.append((txt, float(st)))
     return out
@@ -469,6 +471,30 @@ def _median(xs):
     return float(np.median(xs)) if xs else None
 
 
+A_ROLL_FACE_SHARE = 0.5   # a shot counts as A-roll when a face is seen in at least half its samples
+
+
+def a_roll_share(a):
+    """Share of the video's time on A-roll (the speaker's face on screen), weighted by shot length.
+    The rest is overlay or full-screen scenes. None when faces were not measured."""
+    shots = [s for s in (a["measure"].get("shots") or []) if isinstance(s, dict) and _num(s.get("dur_s"))]
+    timed = [s for s in shots if _num(s.get("face_share"))]
+    total = sum(s["dur_s"] for s in timed)
+    if not timed or total <= 0:
+        return None
+    return round(sum(s["dur_s"] for s in timed if s["face_share"] >= A_ROLL_FACE_SHARE) / total, 4)
+
+
+def change_interval_s(a):
+    """Mean seconds between visual changes (cuts plus motion onsets, measure.json visual_event_rate)."""
+    rate = a["measure"].get("visual_event_rate")
+    dur = _dur(a)
+    if not isinstance(rate, list) or not _num(dur) or dur <= 0:
+        return None
+    n = sum(x for x in rate if _num(x))
+    return round(dur / n, 3) if n else None
+
+
 def _dominant_lch(a):
     import palette
     Ls, Cs = [], []
@@ -558,7 +584,9 @@ def ref_metrics(layer, analyses, ids):
                 "longest_hold_s": sp(_vals(A, ids, lambda a: M(a)["longest_hold_s"])),
                 "words_per_s": sp(_vals(A, ids, lambda a: M(a)["words_per_s"])),
                 "duration_s": sp(_vals(A, ids, _dur)),
-                "unique_fps": sp(_vals(A, ids, lambda a: M(a)["cadence"]["unique_fps"]))}
+                "unique_fps": sp(_vals(A, ids, lambda a: M(a)["cadence"]["unique_fps"])),
+                "a_roll_share": sp(_vals(A, ids, a_roll_share)),
+                "change_interval_s": sp(_vals(A, ids, change_interval_s))}
     if layer == "look":
         return {k: sp(_vals(A, ids, lambda a, k=k: look_value(a, k))) for k in LOOK_METRICS}
     if layer == "sound":

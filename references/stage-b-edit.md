@@ -90,7 +90,16 @@ the script exits 3 naming the model, its size and `--allow-download`.
    the item", "why": "reason", "t": seconds (optional)}]}`; explained items are listed but no
    longer fail. Fix and re-run until clean, or until every remaining item is explained to the
    user (a mis-heard word that is really there, a deliberate pause).
-8. Only then planning (B2), on `<final stem>.mp4` and `<final stem>.words.json`.
+8. **Wide source, tall edit**: `python scripts/reframe.py <final stem>.mp4 --out <final stem>.9x16
+   [--aspect 9:16] [--width 1080] [--smooth-s 0.6] [--deadzone 0.03] [--jump 0.15] [--track t.json]
+   [--no-render]`. The crop follows the face's horizontal centre so the nose stays on the vertical
+   centre line; small head moves inside the dead zone are ignored, the rest is smoothed, and a jump
+   larger than `--jump` is a shot change, so the crop cuts with the picture instead of sliding.
+   Writes `<stem>.reframe.json` (the crop window per frame) and `<stem>.mp4` (audio copied; the words
+   file of the cut still matches, the timing is unchanged). Exit 1 = no face found. Look at three
+   frames of the result before planning.
+9. Only then planning (B2), on the edit-ready clip (`<final stem>.mp4`, or the reframed one) and
+   `<final stem>.words.json`.
 
 ## Fallback
 If the stack is missing and the user will not install it, say so in Hebrew, name the cost (long
@@ -116,8 +125,13 @@ yours and are never logged to taste.
    `idea_id`), and one new invention as the wild card (`source: invention`, `wild: true`). Each
    option answers the five design questions (`design_q`: point, real_thing, invisible, reference,
    new; craft-rules §1) and has `concept_key`, `fit` (0..1, your judgement), `tags`, and `recipe`
-   when it needs AI generation.
-5. `plan.py finalize <project>` (it runs `check`; fix every line it prints), then the page: the
+   when it needs AI generation. Plan the rhythm too (craft-rules §1b): the first beat's `hook`
+   (speaker, phrase, visual), new points announced on the face and shown on their description,
+   transition lines back on A-roll, a callback when the script returns to an earlier idea, a
+   recurring section card for a list, a name card for each new speaker.
+5. `plan.py finalize <project>` (it runs `check`; fix every line it prints; its `note:` lines are
+   advisories: the plan's A-roll share against the style's, and a missing hook; say them to the
+   owner or fix them), then the page: the
    Studio when it runs, else `pickpage.py export <project> --step plan --out <html>` and publish it
    with the `files` map it prints. Say in Hebrew when the client's taste decided a recommendation
    ("הטעם של הלקוח הכריע").
@@ -145,6 +159,11 @@ yours and are never logged to taste.
    `--claude pass|fail --why "<what you saw>"`. On a fail: `genprep.py refine <project> --item G001
    --add "..." --drop "..." --why "..."`, then `next` again. Past the retry allowance: a new
    estimate and a new yes.
+
+**The owner's own references.** In the plan page's note the owner can add "ref:" (or "רפרנס:")
+with image links or paths ("funnel in 3 parts ref: https://… mine/funnel.png"). `pickpage.py import`
+stores them in the beat's `owner_refs`. They are the design target of that beat: B3 builds its
+variants toward them, and B5 compares the built beat with them as with a picked frame.
 
 ### B3. Frames: 3 real stills per beat
 1. `frames.py new-set <project> --beat N` makes `frames/B0N/s1/{a,b,c}/` from the scaffold with the
@@ -176,6 +195,11 @@ plan|frames|motion --beat N --id <id>`. `picks.py validate` refuses a frames pic
 pick, a motion pick before the frames pick, and one concept on two beats.
 
 ### B5. Build gates and one draft
+0. **Asset list first.** Read the picked plan and list every asset each beat needs (an image, a
+   B-roll clip, an icon, a logo, a screenshot, a font): where it comes from (the owner's files, the
+   real source, a stock site, a generation in the cost gate) and its licence. Log each with
+   `assets_log.py add` and in `SOURCES.md`. Anything you cannot find or license is asked for in one
+   message, never invented or replaced silently.
 1. Captions for the whole video first, then `buildcheck.py captions-done <project>`.
 2. Per beat in plan order: `buildcheck.py start-beat <project> --beat N`, build it,
    `buildcheck.py beat-done <project> --beat N [--snippet build/bN.html --params params.json]` (a
@@ -194,7 +218,23 @@ pick, a motion pick before the frames pick, and one concept on two beats.
 As in `references/review-loop.md` and the learning loop; `buildcheck.py next-round <project>` at the
 start of every round.
 
-### B7. Final and the ideas bank
+### B7. Sound, final and the ideas bank
+After the owner says the picture is done ("ready for sound"):
+1. Measure the approved draft: `measure_video.py <draft> --out <project>/sound/measure.json` and
+   `track_motion.py <draft> --measure ... --out <project>/sound/motion.json`.
+2. `cues.py draft --measure ... --motion ... --pack <pack> --out <project>/cues.json`: every visible
+   event (cut, entrance, camera move), merged within 0.3 s, cut down to the style's SFX density
+   (fingerprint `sound.sfx_per_min`, cuts first), each with the SFX kind the style's references use
+   for that kind of event (measured from their sound.json) and the style's level, clamped to -20..-15 dB.
+3. `cues.py sheet <project>/cues.json --out <project>/cues.md`: show the sheet to the owner; strike
+   or move cues on his word.
+4. Choose a file per cue from the sound libraries (`assets_log.py sound-lib list`), write it into
+   `file`, then `cues.py check` until clean (a file at most twice, never twice within 4 s, levels in
+   the band, every cue on an event).
+5. Music: pick 3-5 licensed tracks that fit the style's sound profile, `cues.py previews --video
+   <draft> --tracks a.mp3 b.mp3 ... --out <project>/music-previews` (10 s of each under the real
+   voice), publish or send them, the owner picks one. Mix as in craft-rules §7.
+
 The final render only on the owner's explicit OK. Then `ideas.py from-final <project>` shows the
 pre-ticked beats; the owner unticks what he does not want banked;
 `ideas.py commit-final <project> --final <mp4> [--untick 2,5]` banks the rest and closes the project.

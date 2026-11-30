@@ -148,12 +148,16 @@ dialog::backdrop{background:rgba(11,9,16,.6)}
     "name": "רקע כהה"
    }
   ],
+  "backgrounds": [
+   "רקע בהיר עם גריד שנעלם במרכז",
+   "רקע כהה עם וינייט עדין"
+  ],
   "textures": [
    "גריד בהיר על הרקע",
    "נייר סיבים רק על אלמנטים מנייר שזזים"
   ],
   "shapes": [
-   "כרטיסים מעוגלים עם צל מגע רך",
+   "כרטיסים מעוגלים (רדיוס 20 פיקסלים, קו דק 2 פיקסלים) עם צל מגע רך",
    "גלולה סגולה אחת מאחורי מילת המפתח"
   ],
   "sizing": [
@@ -206,11 +210,13 @@ dialog::backdrop{background:rgba(11,9,16,.6)}
      ]
     }
    ],
+   "share": 0.3,
    "why": {
     "design": "",
     "colors": "",
     "effects": "",
-    "animations": ""
+    "animations": "",
+    "when": ""
    }
   },
   {
@@ -249,11 +255,13 @@ dialog::backdrop{background:rgba(11,9,16,.6)}
      ]
     }
    ],
+   "share": 0.15,
    "why": {
     "design": "",
     "colors": "",
     "effects": "",
-    "animations": ""
+    "animations": "",
+    "when": ""
    }
   }
  ]
@@ -268,8 +276,8 @@ dialog::backdrop{background:rgba(11,9,16,.6)}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch(e) {} };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const main = document.getElementById('main'), pages = document.getElementById('pages');
-  const WHY = [["design","למה ה<em>עיצוב</em> הזה?","העיצוב"],["colors","למה ה<em>צבעים</em> האלה?","הצבעים"],["effects","למה ה<em>אפקטים</em> האלה?","האפקטים"],["animations","למה ה<em>אנימציות</em> האלה?","האנימציות"]];
-  const TOK = {textures:"טקסטורות",shapes:"צורות",sizing:"גדלים",layout:"פריסה"};
+  const WHY = [["design","למה ה<em>עיצוב</em> הזה?","העיצוב"],["colors","למה ה<em>צבעים</em> האלה?","הצבעים"],["effects","למה ה<em>אפקטים</em> האלה?","האפקטים"],["animations","למה ה<em>אנימציות</em> האלה?","האנימציות"],["when","<em>מתי</em> משתמשים בזה?","מתי משתמשים בזה (איזה סוג משפט)"]];
+  const TOK = {layout:"פריסה",backgrounds:"רקעים",shapes:"צורות (רדיוס, קו)",textures:"טקסטורות",sizing:"גדלים"};
 
   const top = document.createElement('div'); top.className = 'top';
   top.innerHTML = `<div><h1 dir="auto"><span class="on-accent">בורד</span> ${esc(data.style)}</h1><div class="sub" dir="auto">${esc(data.subtitle || '')}</div></div>
@@ -283,6 +291,7 @@ dialog::backdrop{background:rgba(11,9,16,.6)}
   const full = document.createElement('section'); full.className = 'panel'; full.id = 'full';
   const allTiles = data.categories.flatMap(c => c.tiles.map(x => Object.assign({cat:c.name}, x)));
   full.innerHTML = `<h2>כל ההשראות</h2><div class="count">${allTiles.length} רפרנסים · ${data.categories.length} קטגוריות</div>
+    <p class="rule" dir="auto">הקבועים: מה שלא משתנה בין סוגי הסצנות. כל קטגוריה למטה היא אותם קבועים בפריסה אחרת.</p>
     <div class="tokens">
       <div class="tok"><h3>פונטים</h3>${(t.fonts||[]).map(f => `<div class="font-sample" dir="auto" style="${esc(f.css)}">${esc(f.sample)}</div><p dir="auto"><b>${esc(f.name)}</b> · ${esc(f.role)}</p>`).join('')}</div>
       <div class="tok"><h3>צבעים</h3><div class="sw">${(t.colors||[]).map(c => `<div><b style="background:${esc(c.hex)}"></b><small dir="auto">${esc(c.name)}<br><span dir="ltr">${esc(c.hex)}</span></small></div>`).join('')}</div></div>
@@ -305,7 +314,7 @@ dialog::backdrop{background:rgba(11,9,16,.6)}
     link(c.id, c.name);
     const p = document.createElement('section'); p.className = 'panel'; p.id = c.id;
     notes[c.id] = notes[c.id] || {};
-    p.innerHTML = `<h2 dir="auto">${esc(c.name)}</h2><div class="count">${c.tiles.length} רפרנסים</div>
+    p.innerHTML = `<h2 dir="auto">${esc(c.name)}</h2><div class="count">${c.tiles.length} רפרנסים${typeof c.share === 'number' ? ` · ${Math.round(c.share*100)}% מזמן המסך` : ''}</div>
       ${c.rule ? `<p class="rule" dir="auto">${esc(c.rule)}</p>` : ''}
       <div class="grid"></div>
       <div class="ann-row">${(c.annotations||[]).map((a,i) => `

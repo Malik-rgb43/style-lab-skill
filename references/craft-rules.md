@@ -22,6 +22,24 @@ than once. Numbers are for 1080x1920 at 30 fps; scale them for other formats.
 5. **Is this new?** One idea per beat, never repeated inside a video: a new object, a new
    entrance, a new move each time. Something always moves.
 
+## 1b. Plan rhythm (how beats follow each other)
+- **The hook has three parts.** The speaker is seen at once (eyes around the top third), the words
+  that make a viewer stay to the end are on screen, and one visual backs those words (a result, a
+  number, the thing promised). Write them in the first beat's `hook` before choosing its option.
+- **Announce on the face, show on the description.** A new point, type or step opens on the
+  speaker; the sentence that explains it gets the visual.
+- **A transition line goes back to the face.** A connecting sentence ("so what does that mean?",
+  "three things matter") re-engages the viewer on A-roll with a caption, not with a new scene.
+- **Callbacks.** When the script returns to an earlier idea, bring back that beat's visual and change
+  it (one part kept and moved to the top, the same elements now breaking through a line). It ties
+  the video together and pays off what was set up.
+- **A section card comes back.** A list announced at the start (step 1, 2, 3) returns as the same
+  card each time a step begins, with that step lit.
+- **A new speaker gets a name card.** In a clip with more than one speaker, the first time each one
+  talks: a caption plus a small name and role card in a lower corner, then it leaves.
+- **Keep the style's mix.** The share of A-roll against full-screen scenes is part of the style
+  (fingerprint `structure.a_roll_share`); `plan.py` notes when a plan is far from it.
+
 ## 2. Composition
 - At most 2-3 elements on screen at once. The hook (first 3-4 s) gets ONE strong beat, not a pile.
 - Elements sit in the visual centre of the free area (e.g. above a speaker inset). Nothing hugs
@@ -92,6 +110,11 @@ than once. Numbers are for 1080x1920 at 30 fps; scale them for other formats.
 - The same SFX file at most twice per video, never twice within 4 s. No repeated
   riser / "filling" / whoosh bed: fatigue is the first sound note owners give.
 - SFX at about -15 to -20 dB under the voice, never over a voice sample the video plays.
+- Work from a cue sheet: every visible event, its time, the kind of sound the style's references
+  use for that kind of event, and the level, before any file is placed (`cues.py draft`, `sheet`,
+  `check`). The owner can strike a cue on the sheet; that is cheaper than a round of notes.
+- Music is picked, not assigned: 3-5 licensed candidates, each heard for 10 s under the real voice
+  (`cues.py previews`), the owner chooses.
 - Music: instrumental with no vocals, mixed after the render with ducking under the voice,
   dipped almost to silence under samples, final loudness about -14 LUFS / -1 to -2 dBTP.
   Only music the user is allowed to use; if posting to a platform with a music library,

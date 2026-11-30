@@ -104,7 +104,10 @@ Then write the creator's mind for each video, `<pack>/analysis/<id>/creator.json
 picture and why). `creator.py check <pack>` validates every file.
 
 **Then the board (checkpoint 1)**, before any law: the callouts use the A2 numbers, and the owner's notes
-on the board decide what the laws look for. Wait for the owner's yes.
+on the board decide what the laws look for. Start it with the constants (layout, type, colour,
+backgrounds, shapes with radius and stroke: what never changes between scene types), then one section
+per scene type with its share of screen time and the five "why" answers, the last being when it is
+used (which kind of line). Wait for the owner's yes.
 
 ## A3. Hold-out first, then the laws
 
@@ -112,7 +115,9 @@ on the board decide what the laws look for. Wait for the owner's yes.
    yet; byte-identical copies are held out together so no twin leaks into training):
    `prove.py holdout-pick <pack> --n 3` (or `--ids V07,V12` to choose them; never a contrast video
    for the placement score). These ids are never trained on.
-2. `fingerprint.py <pack> --exclude <hold-out ids>`: per layer median and spread, traits (a
+2. `fingerprint.py <pack> --exclude <hold-out ids>`: per layer median and spread (the structure layer
+   includes the scene mix: `a_roll_share`, the time share with the speaker's face on screen, and
+   `change_interval_s`, the mean seconds between visual changes), traits (a
    rule candidate when seen in at least 30 % of the training videos), near-duplicates, and the
    layer sources. `fingerprint.py <pack> --thumbs` first if duplicates are likely.
 3. `laws.py <pack> --exclude <hold-out ids>`: "when X then Y within the window" regularities. A law
@@ -181,7 +186,7 @@ an animated still...):
 6. `styles.py set-status <slug> ready`. It refuses until proof.json passes and every AI recipe has
    a passed test (or a waiver). `--force --reason` exists for the owner only.
 
-Then write STYLE.md and the style skill (`references/style-skill-template.md`).
+Then write STYLE.md, LOOKBOOK.md and the style skill (`references/style-skill-template.md`).
 
 ## What to show the owner, in Hebrew, at each gate
 

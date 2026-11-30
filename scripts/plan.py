@@ -10,7 +10,8 @@ rejected by the client, used for the client in another project, or picked for an
 
 Commands:
     plan.py candidates <project> [--beat N] [--json]
-    plan.py check <project>                 problems, one per line (exit 1 when any)
+    plan.py check <project>                 problems, one per line (exit 1 when any), then "note:" lines
+                                            (scene mix and hook advisories; they never fail the check)
     plan.py recommend <project>             score the latest sets and write the recommendation
     plan.py finalize <project>              check, recommend, record what was shown (exit 1 on problems)
     plan.py more <project> --beat N [--owner-ok-more --owner-words "..."]   open the next set of one beat
@@ -284,6 +285,58 @@ def check(d):
     return problems
 
 
+# ---------------------------------------------------------------- advisories (never fail)
+
+SCENE_MIX_TOL = 0.20   # the plan's A-roll share may differ from the style's median by this much
+HOOK_PARTS = ("speaker", "phrase", "visual")
+
+
+def _chosen(b):
+    _, opts = _latest(b)
+    want = b.get("recommended") or b.get("pick")
+    for o in opts:
+        if want and want in (o.get("id"), o.get("key")):
+            return o
+    return opts[0] if opts else None
+
+
+def plan_a_roll_share(plan):
+    """Time share of beats whose chosen option is A-roll (scene_type a-roll), or None."""
+    tot = ar = 0.0
+    for b in plan.get("beats") or []:
+        o = _chosen(b)
+        dur = float(b.get("end", 0)) - float(b.get("start", 0))
+        if o is None or dur <= 0 or not o.get("scene_type"):
+            continue
+        tot += dur
+        ar += dur if o["scene_type"] == "a-roll" else 0.0
+    return round(ar / tot, 4) if tot else None
+
+
+def advisories(d):
+    """Notes for Claude and the owner: the plan's scene mix against the style's measured one, and the
+    three parts of the hook on the first beat (speaker seen, the phrase that keeps them watching, a visual
+    that backs it). They are shown, never enforced: the owner may want a different mix."""
+    plan = load_plan(d)
+    notes = []
+    pack = _ctx(d)["pack"]
+    fp = store.read_json(pack / "fingerprint.json", {}) if pack else {}
+    med = ((((fp.get("layers") or {}).get("structure") or {}).get("metrics") or {}).get("a_roll_share") or {}).get("median")
+    mine = plan_a_roll_share(plan)
+    if isinstance(med, (int, float)) and mine is not None and abs(mine - med) > SCENE_MIX_TOL:
+        notes.append(f"scene mix: the plan is {mine:.0%} A-roll, the style's references {med:.0%} "
+                     f"(more than {SCENE_MIX_TOL:.0%} apart); say it to the owner or rebalance")
+    beats = sorted(plan.get("beats") or [], key=lambda b: float(b.get("start", 0)))
+    if beats:
+        hook = beats[0].get("hook") if isinstance(beats[0].get("hook"), dict) else {}
+        missing = [k for k in HOOK_PARTS if len(str(hook.get(k) or "").strip()) < 3]
+        if missing:
+            notes.append(f"B{beats[0]['n']}: hook parts missing ({', '.join(missing)}): write "
+                         "hook.speaker (is the face seen, eyes in the top third), hook.phrase (the words that "
+                         "make them watch to the end) and hook.visual (what backs the phrase on screen)")
+    return notes
+
+
 # ---------------------------------------------------------------- scoring
 
 def _score(o, laws_by_id, idea_rate, prefers, avoids, taste=True):
@@ -429,6 +482,8 @@ def _main(argv=None):
             probs = check(args.project)
             for p in probs:
                 print(p)
+            for n in advisories(args.project):
+                print(f"note: {n}")
             return 1 if probs else 0
         if args.cmd == "recommend":
             for r in recommend(args.project):
@@ -437,6 +492,8 @@ def _main(argv=None):
             return 0
         if args.cmd == "finalize":
             rc = finalize(args.project)
+            for n in advisories(args.project):
+                print(f"note: {n}")
             if rc == 0:
                 print("התוכנית נבדקה; ההמלצות והסטים שהוצגו נשמרו")
             return rc

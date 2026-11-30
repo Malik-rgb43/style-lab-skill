@@ -98,3 +98,20 @@ def test_page_self_contained(world, tmp_path):
     pickpage.export(world, "plan", tmp_path / "plan.html")
     plan_html = (tmp_path / "plan.html").read_text(encoding="utf-8")
     assert "B01-p1" in plan_html and "machineLines" in plan_html
+
+
+def test_owner_refs_from_notes():
+    assert pickpage.owner_refs("כמו בזה ref: https://x.com/a.jpg, refs/mine.png") == ["https://x.com/a.jpg", "refs/mine.png"]
+    assert pickpage.owner_refs("רפרנס: board/funnel.webp") == ["board/funnel.webp"]
+    assert pickpage.owner_refs("prefer: big text") == []
+    assert pickpage.owner_refs("ref: just words") == []
+
+
+def test_import_stores_owner_refs_on_the_beat(world, tmp_path):
+    text = ("# בחירות · proj · תוכנית\nB1: B01-p1 | הערה: funnel in 3 parts ref: https://x.com/f.png\n"
+            "B2: own | brain with users ref: mine/brain.jpg\n")
+    pickpage.import_text(world, text)
+    pickpage.import_text(world, text)  # twice: no duplicates
+    beats = {b["n"]: b for b in store.read_json(world / "plan.json", {})["beats"]}
+    assert beats[1]["owner_refs"] == ["https://x.com/f.png"] and beats[2]["owner_refs"] == ["mine/brain.jpg"]
+    assert "owner_refs" not in beats[3]

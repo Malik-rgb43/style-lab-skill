@@ -132,6 +132,11 @@ Prices: the tool's own cost-estimate call when it has one, else the owner; recor
 The scripts never call a paid tool or the network; Claude calls the tool only for an item
 `spend.py next` released, with that exact prompt, model and seed, then `spend.py record`.
 
+## Reframe a wide clip (stage B1, optional)
+`reframe.py` follows the face to turn a 16:9 clip into 9:16. It needs ffmpeg and a face detector:
+cv2 (Haar), the YuNet model (`fetch_model.py yunet --yes`) or mediapipe. Without one it exits 3;
+then crop by hand, or pass a face track with `--track`.
+
 ## Speaker cut-out (optional)
 A person matte (any background-removal model) gives a sharp cut-out over a clean plate (the
 empty room, the median of several frames). If the matte is bad, keep the plain inset; a bad
@@ -139,7 +144,8 @@ edge is worse than no breakout.
 
 ## Music and SFX
 Only what the user is licensed to use: their own library, royalty-free packs, or SFX they
-synthesise. Never claim a track is cleared if you do not know.
+synthesise. Never claim a track is cleared if you do not know. `cues.py` (cue sheet, rules check,
+10 s music previews) needs only ffmpeg; it reads the style's sound.json files for the SFX kinds.
 
 ## HyperFrames will not start its browser
 `hf.py` points HyperFrames at an installed Chrome or Edge (machine-wide, then the per-user Chrome) so it

@@ -242,3 +242,31 @@ def test_table_columns_align():
     rows = [ln for ln in text.splitlines() if ln.startswith("   ") and not ln.startswith("   checks")]
     assert any("accent_text label" in ln for ln in rows)
     assert len({ln.index("#") for ln in rows if "#" in ln}) == 1
+
+
+def test_accent_candidates_from_footage():
+    import numpy as np
+    frames = np.zeros((4, 20, 20, 3), dtype=np.uint8)
+    frames[:, :, :] = (120, 120, 120)          # grey wall: never a candidate
+    frames[:, :8, :8] = (235, 170, 40)         # a warm lamp
+    frames[:, 12:, 12:] = (30, 70, 200)        # a blue shirt
+    c = palette.accent_candidates(frames, n=5)
+    hexes = [x["hex"] for x in c]
+    assert len(c) == 2 and all(x["C"] >= 0.05 for x in c)
+    assert not any(palette.delta_e2000(h, "#787878") < 12 for h in hexes)
+
+
+def test_from_video_cli(tmp_path):
+    import shutil
+    import subprocess
+    if not shutil.which("ffmpeg"):
+        import pytest
+        pytest.skip("ffmpeg")
+    v = tmp_path / "c.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=160x90:r=10:d=1",
+                    "-pix_fmt", "yuv420p", str(v)], check=True)
+    r = run_cli("palette.py", "--from-video", v, "--json")
+    assert r.returncode == 0, r.stderr
+    import json
+    assert json.loads(r.stdout)["candidates"]
+    assert run_cli("palette.py", "--from-video", tmp_path / "nope.mp4").returncode == 2

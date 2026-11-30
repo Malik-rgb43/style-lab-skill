@@ -12,12 +12,16 @@ page), marks the wild card ("קלף פראי") and Claude's recommendation ("ה�
     B4: עוד רעיונות
     B5: B05-p2 | הערה: <text>
     B6: own | <the owner's own design text>
+    B8: B08-p1 | הערה: like this ref: https://example.com/a.jpg refs/mine.png
     B7 תנועה: 1
 
 Commands:
     pickpage.py export <project> --step plan|frames|motion --out <html>   prints the files map (JSON) for
                                                                           the Artifact tool
     pickpage.py import <project> --text-file <txt>                       store the pasted picks
+A "ref:" (or "רפרנס:") inside a plan note or an own design names the owner's own reference images for
+that beat (URLs or paths, separated by spaces or commas); import stores them in plan.json as the beat's
+`owner_refs`, and B3 frames and the B5 compare use them as the design target.
 Exit codes: 0 ok, 1 refused (a file outside the project or in a pack's refs/) or a bad line, 2 bad input.
 """
 import argparse
@@ -225,6 +229,33 @@ def export(d, step, out_html):
 
 # ---------------------------------------------------------------- import
 
+_REF = re.compile(r"(?:(?<![A-Za-z])ref|רפרנס)\s*:\s*(.+)$", re.IGNORECASE)
+
+
+def owner_refs(text):
+    """The reference images the owner named after 'ref:' / 'רפרנס:' in a note (URLs or paths)."""
+    m = _REF.search(text or "")
+    if not m:
+        return []
+    out = []
+    for tok in re.split(r"[\s,]+", m.group(1).strip()):
+        tok = tok.strip().strip("\"'()[]<>")
+        if tok and (re.match(r"https?://", tok) or re.search(r"\.(png|jpe?g|webp|gif|mp4|mov|webm)$", tok, re.I)):
+            if tok not in out:
+                out.append(tok)
+    return out
+
+
+def _store_owner_refs(d, by_beat):
+    def go(plan):
+        for b in plan.get("beats", []):
+            new = by_beat.get(int(b["n"]))
+            if new:
+                cur = list(b.get("owner_refs") or [])
+                b["owner_refs"] = cur + [r for r in new if r not in cur]
+    store.update_json(Path(d) / "plan.json", {"beats": []}, go)
+
+
 def import_text(d, text):
     import picks
     head = parse_copy_text(text)
@@ -236,13 +267,18 @@ def import_text(d, text):
     parsed = parse_copy_text(text, known)
     if step == "motion" and parsed["mode"]:
         picks.set_motion_mode(d, parsed["mode"])
-    overrides = {}
+    overrides, by_beat = {}, {}
     for r in parsed["lines"]:
         if r["motion_override"]:
             overrides[str(r["beat"])] = r["motion_override"]
             continue
         picks.pick(d, step, r["beat"], r["picked"], own=r["own"], more=r["more"], note=r["note"],
                    by="owner", source="page")
+        refs = owner_refs(r["note"]) + owner_refs(r["own"])
+        if step == "plan" and refs:
+            by_beat.setdefault(int(r["beat"]), []).extend(refs)
+    if by_beat:
+        _store_owner_refs(d, by_beat)
     if overrides:
         picks.set_motion_mode(d, None, overrides)
     return {"parsed": parsed, "problems": picks.validate(d)}

@@ -217,3 +217,31 @@ def test_manual_copy_of_a_measured_cut_is_dropped():
     ev = [(e["t"], e["type"]) for e in fingerprint.events(a, words=False)]
     assert ev.count((2.0, "cut")) == 1 and (2.05, "cut") not in ev
     assert (3.0, "cut") in ev and (2.0, "pose_change") in ev
+
+
+def test_words_with_start_ms_only_are_read():
+    # transcribe_words.py and transcribe_cloud_ivrit.py write start_ms, not start
+    doc = {"language": "he", "words": [{"w": "שלוש", "start_ms": 7000, "end_ms": 7300},
+                                       {"word": "2020", "start_ms": 7400}]}
+    assert fp._words_of(doc) == [("שלוש", 7.0), ("2020", 7.4)]
+    a = {"measure": {}, "words": {"language": "en", "words": [{"word": "in", "start_ms": 7000},
+                                                              {"word": "2020", "start_ms": 7200}]}}
+    assert "word:number" in [e["type"] for e in fp.events(a)]
+
+
+def test_scene_mix_metrics():
+    a = {"measure": {"video": {"duration_s": 10.0},
+                     "shots": [{"dur_s": 3.0, "face_share": 0.9}, {"dur_s": 7.0, "face_share": 0.0}],
+                     "visual_event_rate": [1, 2, 0, 1, 1, 0, 0, 0, 0, 0]}}
+    assert fp.a_roll_share(a) == 0.3
+    assert fp.change_interval_s(a) == 2.0
+    assert fp.a_roll_share({"measure": {"shots": [{"dur_s": 3.0, "face_share": None}]}}) is None
+    assert fp.change_interval_s({"measure": {"video": {"duration_s": 5}, "visual_event_rate": [0, 0]}}) is None
+
+
+def test_structure_layer_has_scene_mix(tmp_path):
+    for k in range(3):
+        add_video(tmp_path, f"V{k:02d}", sha="%064x" % (k + 1))
+    m = fp.build(tmp_path)["layers"]["structure"]["metrics"]
+    assert m["a_roll_share"]["median"] == 1.0  # face_share 0.5 counts as A-roll
+    assert "change_interval_s" in m

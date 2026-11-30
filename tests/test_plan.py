@@ -164,3 +164,36 @@ def test_creator_mind_feeds_candidates(world, tmp_path):
     store.update_json(world / "plan.json", {}, mt)
     c = plan.candidates(world)["1"]
     assert "creator" in c or "creator_error" in c  # never a crash
+
+
+def test_advisories_scene_mix_and_hook(world, tmp_path):
+    _base(world)
+    fpp = tmp_path / "pack" / "fingerprint.json"
+    fp = store.read_json(fpp, {})
+    fp["layers"]["structure"] = {"source": "refs", "metrics": {"a_roll_share": {"median": 0.6}}}
+    store.write_json(fpp, fp)
+    notes = plan.advisories(world)
+    assert any(n.startswith("scene mix: the plan is 0% A-roll") for n in notes)  # all options are overlay
+    assert any("hook parts missing (speaker, phrase, visual)" in n for n in notes)
+
+    def go(p):
+        b = min(p["beats"], key=lambda b: float(b.get("start", 0)))
+        b["hook"] = {"speaker": "face, eyes at 30 %", "phrase": "three steps", "visual": "list card 1-2-3"}
+        for b in p["beats"]:
+            for o in b["options"]:
+                o["scene_type"] = "a-roll"
+    store.update_json(world / "plan.json", {"beats": []}, go)
+    fp["layers"]["structure"]["metrics"]["a_roll_share"]["median"] = 0.9
+    store.write_json(fpp, fp)
+    assert plan.advisories(world) == []
+    assert plan.check(world) == []  # advisories never fail the check
+    r = run_cli("plan.py", "check", world)
+    assert r.returncode == 0 and "note:" not in r.stdout
+
+
+def test_plan_a_roll_share_weights_by_time():
+    p = {"beats": [{"n": 1, "start": 0, "end": 1, "pick": "A",
+                    "options": [{"key": "A", "scene_type": "a-roll"}]},
+                   {"n": 2, "start": 1, "end": 4, "recommended": "B02-p1",
+                    "options": [{"id": "B02-p1", "scene_type": "cutaway"}]}]}
+    assert plan.plan_a_roll_share(p) == 0.25

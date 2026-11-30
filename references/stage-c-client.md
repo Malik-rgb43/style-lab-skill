@@ -54,6 +54,9 @@ No logo yet: continue, and say videos will carry the name in the heading font un
   buttons, headings and links, and read `font-family`. Show what you found (the top 3-5
   colours with where they appear, the fonts) and ask which is the brand colour. Never save a
   guess without the user's yes. Nothing is downloaded beyond the page itself.
+- No brand colour at all: take it from the footage. `palette.py --from-video <raw clip>` lists the
+  colourful colours already in the shot (the shirt, a lamp, a window, the wall), best first. Show
+  them as swatches with where they appear, the owner picks one, and it becomes the brand colour.
 
 **C4. Palette.** `python scripts/clients.py palette <slug>` prints three proposals
 (monochrome, analogous, accent) with their checks; `references/palette.md` explains them. Show

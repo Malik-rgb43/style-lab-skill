@@ -18,6 +18,14 @@ Colour maths: OKLCH / OKLab (Björn Ottosson) for every lightness and hue move, 
 contrast ratios, CIEDE2000 for colour differences, Machado 2009 deuteranopia (severity 1.0)
 for the colour-blind check.
 
+## No brand colour: the accent from the footage
+`python scripts/palette.py --from-video <clip> [--n 5] [--json]` samples frames across the clip,
+clusters them in OKLab, drops what is too grey (chroma under 0.05), too dark or too bright, merges
+near twins (ΔE2000 under 12) and ranks the rest by chroma x sqrt(share). The colours come from the
+shot itself, so the graphics feel part of the room. The owner picks one; it is then the "one colour"
+below. The neutrals are already tinted toward that hue, so white and black lean warm for a warm
+accent and cool for a cool one.
+
 ## The three proposals
 All three share the brand, the tonal ramp, the neutrals and the role table below. They differ
 only in the **accent** (highlights, emphasis words, CTA) and the **CTA fill**.

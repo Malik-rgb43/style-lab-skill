@@ -19,16 +19,18 @@ page). Keep the page's `<title>` as the style or clip name ("Paper Explainer Sty
   "tokens": {
     "fonts":   [{"name": "Heebo", "role": "main text, light + bold", "sample": "one idea", "css": "font-family:Heebo;font-weight:800"}],
     "colors":  [{"hex": "#7C5CFF", "name": "Accent violet"}],
-    "textures": ["…"], "shapes": ["…"], "sizing": ["…"], "layout": ["…"]
+    "layout": ["…"], "backgrounds": ["…"], "shapes": ["… radius 20 px, stroke 2 px …"],
+    "textures": ["…"], "sizing": ["…"]
   },
   "categories": [
     {"id": "captions", "name": "On-Screen Text (Captions)",
      "rule": "one sentence: the category's design rule",
+     "share": 0.28,
      "tiles": [{"id": "V01-A01", "label": "common", "thumb": "thumbs/V01-A01.jpg",
                 "clip": "", "strip": "thumbs/V01-A01.strip.jpg", "notes": "notes.md text"}],
      "annotations": [{"thumb": "thumbs/V01-A01.jpg",
                       "callouts": [{"x": 50, "y": 63, "label": "Multiple sans light small text"}]}],
-     "why": {"design": "", "colors": "", "effects": "", "animations": ""}}
+     "why": {"design": "", "colors": "", "effects": "", "animations": "", "when": ""}}
   ]
 }
 ```
@@ -38,7 +40,15 @@ page). Keep the page's `<title>` as the style or clip name ("Paper Explainer Sty
 - `annotations[].callouts`: `x`,`y` are percent positions on the frame where the red dot sits;
   `label` is one measurable rule. 3–5 callouts per frame, at least one annotated frame per
   category. Measure on the frame (pixels, ratios), never eyeball a number you can measure.
-- `why`: Claude's draft answers to the four questions; the user rewrites them on the board.
+- The tokens are the style's **constants**: what stays the same in every scene type (layout,
+  type, colour, backgrounds, shapes with their corner radius and stroke). The board shows them
+  first; every category is then those constants in another arrangement, which is what lets Claude
+  build a scene type it has not seen.
+- `share`: optional, the category's share of the references' screen time (0..1), from the A2
+  events; shown beside the count.
+- `why`: Claude's draft answers to the five questions (design, colours, effects, animations, and
+  `when`: which kind of line in the script calls for this scene type); the user rewrites them on
+  the board. The `when` answers feed the laws and the plan.
 - Controls: page list (left) jumps to sections; a tile opens a detail view (still or clip,
   strip, notes); **העתקת ההערות לבורד** (copy board notes) copies every "why" answer as Markdown for the user to
   paste back. Edits are kept in the viewer's browser only, so the paste is how they reach
@@ -69,6 +79,10 @@ more in several calls to the same `url`.
   ]
 }
 ```
+- Optional per beat: `hook` on the first beat (`{"speaker", "phrase", "visual"}`, craft-rules §1b;
+  `plan.py` notes when it is missing) and `owner_refs` (the owner's own reference images for the
+  beat, written by `pickpage.py import` from a "ref:" or "רפרנס:" in the note; B3 builds toward them
+  and B5 compares against them).
 - Times are seconds on the **edit-ready** clip (after the silence cut), from
   `edit_ready.words.json`. Beats cover the clip end to end without gaps.
 - `scene_type`: `a-roll` (A-roll + captions), `overlay` (Overlay on A-roll), `cutaway` (Cut-away
