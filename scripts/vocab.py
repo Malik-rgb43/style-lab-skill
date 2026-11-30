@@ -2,7 +2,7 @@
 """The editing vocabulary: name each transition, each text reveal and each layer entrance the way an editor would,
 with small classifiers trained on synthetic events whose truth is known (no cloud, no big model).
 
-    vocab.py train [--n 160] [--seed 3] [--out assets/vocab]   make the data, fit, write weights + accuracy
+    vocab.py train [--n 160] [--seed 3] [--heads transition] [--out assets/vocab]   data, fit, weights + accuracy
     vocab.py label-video <video> --out vocab.json [--shots shots.json] [--measure measure.json]
                          [--layers layers.json] [--keyframes keyframes.json]
     vocab.py label <pack> --id V01                             the same into analysis/V01/vocab.json
@@ -182,7 +182,7 @@ def enter_features(ser, rest, size):
 def gen_transition(kind, rng):
     import numpy as np
     import bench_gen as bg
-    w, h = 72, 128
+    w, h = 180, 320  # full-size-like frames: the blur and edge sizes of the real transitions
     pa = [tuple(int(v) for v in rng.integers(0, 256, 3)) for _ in range(3)]
     pb = [tuple(int(v) for v in rng.integers(0, 256, 3)) for _ in range(3)]
     flatA, flatB = rng.random() < 0.3, rng.random() < 0.3
@@ -367,13 +367,15 @@ def predict(model, x):
     return p / p.sum()
 
 
-def train(n=160, seed=3, out=None):
+def train(n=160, seed=3, out=None, heads=None):
     import numpy as np
     out = Path(out or assets_dir())
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(seed)
     report = {}
     for head, classes in HEADS.items():
+        if heads and head not in heads:
+            continue
         X, y = make_data(head, n, rng)
         idx = rng.permutation(len(y))
         cut = int(len(y) * 0.8)
@@ -455,7 +457,7 @@ def label_video(video, shots=None, measure=None, layers=None):
                 x = text_features(list(rgb[a:b + 1]), plate, box)
                 if np.isfinite(x).all():
                     out["text"].append(dict(labelled(mtx, x), id=L["id"]))
-            if me is not None:
+            if me is not None:  # the layer's own series (on the benchmark these beat a re-measure from the frames)
                 ser = L.get("series") or {}
                 keys = L.get("series_keys") or ["x", "y", "w", "h", "scale", "opacity"]
                 ix = [keys.index(k) for k in ("x", "y", "scale", "opacity")]
@@ -502,6 +504,7 @@ def main(argv=None):
     t.add_argument("--n", type=int, default=160)
     t.add_argument("--seed", type=int, default=3)
     t.add_argument("--out")
+    t.add_argument("--heads", help="comma list of heads to train (default: all)")
     lv = sub.add_parser("label-video")
     lv.add_argument("video")
     lv.add_argument("--out", required=True)
@@ -516,7 +519,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     rd = lambda p: store.read_json(Path(p), None) if p and Path(p).is_file() else None  # noqa: E731
     if a.cmd == "train":
-        rep = train(a.n, a.seed, a.out)
+        rep = train(a.n, a.seed, a.out, set(a.heads.split(",")) if a.heads else None)
         print(json.dumps(rep, indent=1))
         return 0
     if a.cmd == "info":
