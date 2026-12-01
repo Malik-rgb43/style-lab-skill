@@ -7,6 +7,13 @@ All notable changes to this skill. The format follows [Keep a Changelog](https:/
 Found while retraining a style on 9 videos.
 
 ### Added
+- **Gemini read of every reference:** `gemini_read.py` (setup, prep, ingest, status, api): Gemini names every
+  element, its text and entrance, the cuts, the design system and the transcript, into
+  `analysis/<id>/gemini_read.json`. Two routes chosen in the setup: the Gemini website in the Playwright browser
+  (the owner's account, no key; browser scripts made by `prep`, asks again when the upload was not ready, ingest
+  proves the read is of this video and repairs stray quotes) or the API (`GEMINI_API_KEY`, priced, `--yes`).
+  A standing yes can be recorded in the setup. `reconcile.py --all` reads gemini_read.json by default.
+  `doctor.py` prints a `[gemini_read]` line; settings.json `gemini_read`.
 - **One-command A2:** `analyze.py <pack> --id <id> | --all`: every measuring step in dependency order, parallel
   `--jobs`, cached outputs, the video kind's analysis profile skips what does not apply, a failed step blocks only
   the steps built on it, `analysis/<id>/analyze.run.json` and a status table; `analyze.py steps` lists them.

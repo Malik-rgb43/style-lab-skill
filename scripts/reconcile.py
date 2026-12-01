@@ -14,7 +14,8 @@ are noise (OCR fragments, a caption box that is really part of a card). This too
 
 Usage:
     reconcile.py <pack> --id P01 --read P01.read.json [--out <pack>/analysis/P01/reconciled.json]
-    reconcile.py <pack> --all --reads <folder of <id>.*.json>       every analysed id that has a read
+    reconcile.py <pack> --all [--reads <folder of <id>.*.json>]     every analysed id that has a read (default:
+                                                                    analysis/<id>/gemini_read.json, gemini_read.py)
     reconcile.py summary <pack>                                     entrances across videos: kind -> duration,
                                                                     curve (the board's "entrances" panel)
 
@@ -359,7 +360,7 @@ def main(argv=None):
         g.add_argument("--id")
         g.add_argument("--all", action="store_true")
         ap.add_argument("--read", help="the read for --id")
-        ap.add_argument("--reads", help="folder with <id>.*.json reads, for --all")
+        ap.add_argument("--reads", help="folder with <id>.*.json reads, for --all (default analysis/<id>/gemini_read.json)")
         ap.add_argument("--out")
         a = ap.parse_args(argv)
         root = Path(a.pack) / "analysis"
@@ -369,10 +370,10 @@ def main(argv=None):
                 raise BadInput("--id needs --read")
             jobs.append((a.id, Path(a.read)))
         else:
-            if not a.reads:
-                raise BadInput("--all needs --reads <folder>")
             for d in sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith(("_", "."))):
-                hit = sorted(Path(a.reads).glob(f"{d.name}.*json"))
+                hit = sorted(Path(a.reads).glob(f"{d.name}.*json")) if a.reads else []
+                if not hit and (d / "gemini_read.json").is_file():
+                    hit = [d / "gemini_read.json"]
                 if hit:
                     jobs.append((d.name, hit[0]))
         for vid, rp in jobs:

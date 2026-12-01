@@ -51,7 +51,10 @@ shots.py), `motion.json` (+ `elements_v2`), `sound.json` (+ `stems`, `beats_mode
 `events.manual.json`, `creator.json`, and from the deep layer: `shots.json` (shots/1), `stems/voice.wav`,
 `stems/rest.wav`, `stems/stems.json` (stems/1), `beats.json` (beats/1), `content.json` (content/1: source
 gemini|claude, status to_fill|done, format, captions, sections, power_words, spoken_hook, hooks, inventory, beats,
-frames, type, motion_notes, cost; never a score), `content/` (frames and sheets of a local read),
+frames, type, motion_notes, cost; never a score), `gemini_read.json` (Gemini's read as it answered: video,
+cuts, shots, elements, text_timeline, sound, sync, structure, design_system, rebuild_notes, plus `_meta` {schema
+gemini_read/1, source gemini-playwright|gemini-api, real and Gemini duration, read_at}; the pack's
+`analysis/_gemini_queue.json` holds the website loop's state), `content/` (frames and sheets of a local read),
 `elements.json` (elements/1), `fonts.json` (fonts/1), `masks.json` (masks/1) + `masks/*.png`, `depth.json`
 (depth/1) + `depth/*.png`, `factors.json` (factors/1: outside / inside per shot) and `FACTORS.md`. The pack gets
 `factors-coverage.md`. Plan 9 adds per video: `kind.json` (kind/1: kind, scores, signals, shots, profile),
@@ -268,7 +271,10 @@ style, so styles sharing a pack keep separate blocks). Each written file gets a
 `<file>.bak-YYYYMMDD` backup once a day.
 
 ## settings.json
-`{"auto_promote": false, "sound_libraries": [], "cloud_asr_preapproved": false}`. `cloud_asr_preapproved`
+`{"auto_promote": false, "sound_libraries": [], "cloud_asr_preapproved": false, "gemini_read": {"route": "off",
+"preapproved": false, "upload_dir": null}}`. `gemini_read` is written by `gemini_read.py setup`: the route
+(playwright = the Gemini website in the Playwright browser, api, off), the owner's standing yes for reference
+videos to go to Gemini, and the folder the browser uploads from. `cloud_asr_preapproved`
 is set to true only on the owner's own machine at his request: cloud ASR then runs without a spend
 estimate; everywhere else it goes through `spend.py`. `sound_libraries` is the owner's SFX and music
 folders, `[{name, path, kinds}]`, managed by `assets_log.py sound-lib add|list|remove`. `lessons.py settings auto_promote=true` (only on the owner's request)

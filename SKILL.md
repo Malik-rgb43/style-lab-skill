@@ -103,7 +103,9 @@ The full procedure, with every command, is `references/stage-a-train.md`. In sho
    `measure_video.py`, `track_motion.py`, `sound_events.py`, `look.py`; the deep layer when `doctor.py`
    `[deep]` has it: `shots.py` (model cuts), `stems.py`, `beats.py`, `sfx_detect.py`, the content read
    (`content_read.py`: Gemini only with the owner's yes for that run after the price, else `local` and you fill
-   it from the sheets; never scores), `track_elements.py` (each element's real speed curve, fitted to the
+   it from the sheets; never scores), the **Gemini read** of every reference (`gemini_read.py`: names every
+   element, its exact text and entrance, the cuts, the design system, the transcript; the route chosen in the
+   setup: the Gemini website in the Playwright browser, or the API), `track_elements.py` (each element's real speed curve, fitted to the
    `motion-speeds` library), `font_id.py`, `masks.py` (SAM 2 shapes), `depth.py` (layers, focus, z-order), then
    `decompose.py <pack> --all`: every video broken into factors, each from the outside (what the viewer gets and
    why) and the inside (how it is made); the recovered timeline (`video_kind.py` and its analysis profile,
@@ -224,8 +226,9 @@ skill edits (never edited without a yes) and new ideas (learning-loop §9).
   artifact (stills on a private board are fine). Copy a style's logic, not anyone's assets.
 - Pages start private; the user decides whether to share them. Ask before anything paid
   (cloud transcription, image or 3D generation, stock).
-- A reference video goes to Gemini (`content_read.py gemini`) only with the owner's yes for that run, after
-  the price; without it the content read is local. Every model download is named with its size and licence
+- A reference video goes to Gemini (`content_read.py gemini`, `gemini_read.py`) only with the owner's yes:
+  for that run after the price, or a standing yes the owner gave in the setup (`gemini_read.py setup
+  --preapproved yes`, the website route only); without it the read is local. Every model download is named with its size and licence
   and asked first; a non-commercial model (CoTracker3) is never used for client work.
 - Never invent numbers, quotes, results or logos; mock screens are marked "להמחשה". No income
   or growth promises. Mark AI-generated people and voices as AI.

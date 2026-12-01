@@ -74,6 +74,7 @@ them on the CPU). `doctor.py` prints a `[gpu]` line first.
 | draft against the style | `compare_draft.py` | the same tools as the references | - | `prove.py qa` (motion only) |
 | SFX / music by ear in the owner's libraries | `sfx_match.py` | `clap` (above) | - | choose by file name |
 | element motion | `track_elements.py` | none (OpenCV); the speed fit reads the `motion-speeds` skill | - | `track_motion.py` elements only |
+| Gemini read (inventory) | `gemini_read.py` | the Gemini website in the Playwright browser (the owner's account, free tier: a few videos a day) or the Gemini API (`GEMINI_API_KEY`, paid) | website: none; API: about $0.02-0.08 per short reel | `content_read.py local` and Claude on the sheets |
 | content read | `content_read.py` | Gemini (paid, per-run yes, `GEMINI_API_KEY`) or Claude on the sheets (free) | about $0.03-0.10 per short reel | - |
 | fonts | `font_id.py` | none (font_match.py over the fonts on the machine) | - | `font_match.py` by hand |
 | grade LUT | `lut_fit.py` | none | - | the look.json numbers by hand |
@@ -110,6 +111,17 @@ Notes:
 - **CoTracker3** (dense point tracking, Meta) is pinned (`fetch_model.py cotracker3`, 102 MB) but not wired, and
   its licence is **CC-BY-NC 4.0: non-commercial use only**. Do not use it for paid client work; the default
   tracker is OpenCV.
+- **Gemini read setup:** `gemini_read.py setup --route playwright --upload-dir <a folder the Playwright browser
+  may upload from> [--preapproved yes]`, then the owner signs in at gemini.google.com in that browser and
+  `doctor.py session --set gemini-playwright=ok`; or `--route api` with `GEMINI_API_KEY`.
+  The website route always runs in the one Playwright MCP server that keeps the owner's sign-ins (Higgsfield,
+  ChatGPT, Gemini) in a persistent profile (`--browser <server name>`, default `playwright`): never start it with
+  `--isolated` or open a new browser for it, never sign out, and when `open.js` reports `signed_in: false` the
+  owner signs in there himself (Claude never types a password). Pin that profile in the MCP server's config
+  (`playwright-mcp --user-data-dir <profile folder>`): without it the server keys the profile by the session's
+  folder, so a session started in another folder gets an empty browser with no sign-ins. A pinned profile can be
+  open in one session at a time: `browser_close` when the reads are done so the next session can use it. `--preapproved yes` is
+  the owner's standing yes for reference videos to go to Gemini; record it only when he says so.
 - **Gemini content read:** the reference video is uploaded to Google for one call and deleted after it. It runs
   only with `--yes`, and `--yes` is given only after the owner saw `content_read.py estimate` for that run and
   said yes. The price comes from Google's pricing page (date in the script); say it is an estimate.

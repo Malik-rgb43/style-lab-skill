@@ -361,6 +361,25 @@ def run_checks(deep=False):
     return store.update_json(store.path("capabilities.json"), {"session": {}}, fn)
 
 
+def gemini_read_state(data):
+    """The Gemini read route (gemini_read.py setup) and whether it can run: playwright needs the session entry
+    gemini-playwright (the owner signed in to gemini.google.com in the Playwright browser), api needs GEMINI_API_KEY."""
+    g = store.settings()["gemini_read"]
+    route, yes = g.get("route", "off"), "standing yes" if g.get("preapproved") else "ask per run"
+    if route == "playwright":
+        ok = bool(((data.get("session") or {}).get("gemini-playwright") or {}).get("ok"))
+        how = "ready" if ok else ("sign in to gemini.google.com in the Playwright browser, then "
+                                  "`doctor.py session --set gemini-playwright=ok`")
+        if not g.get("upload_dir"):
+            ok, how = False, "set an upload dir: `gemini_read.py setup --route playwright --upload-dir DIR`"
+    elif route == "api":
+        ok = bool((data.get("local") or {}).get("GEMINI_API_KEY", {}).get("ok"))
+        how = "ready (paid per call)" if ok else "set GEMINI_API_KEY"
+    else:
+        ok, how = False, "off: `gemini_read.py setup --route playwright|api` (names every element of a reference)"
+    return {"route": route, "ok": ok, "line": f"{'✓' if ok else '-'} {route}, {yes}: {how}"}
+
+
 def print_table(data):
     local = data["local"]
     g = local.get("gpu") or {}
@@ -368,6 +387,8 @@ def print_table(data):
         print(f"[gpu]  ✓ DirectML  ({', '.join(g.get('providers') or [])})")
     else:
         print(f"[gpu]  אין GPU ({g.get('note') or 'not checked'})  ->  {g.get('hint', '')}")
+    gr = gemini_read_state(data)
+    print(f"[gemini_read]  {gr['line']}")
     for stage, s in data["stages"].items():
         paid = "  (בתשלום)" if s["paid"] else ""
         print(f"[{stage}]{paid}")

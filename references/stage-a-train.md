@@ -129,6 +129,21 @@ with `fetch_model.py <name> --yes` after the owner's yes, sizes and licences in 
      words.json and fill content.json (set `status` to `done`).
    Then `content_read.py check <pack>`. It describes and never scores: a judgement word ("strong", "good",
    "effective") fails the check.
+   **Gemini read** (every reference, when `doctor.py` shows `[gemini_read] ✓`): Gemini watches the whole video
+   and names every element with its exact text, box and entrance kind, the cuts, the shots, the design system
+   (palette hex, type, card shape) and the transcript, in `analysis/<id>/gemini_read.json`. It is the best
+   inventory there is; its times run 0.15-0.3 s early on a 0.125 s grid and its durations, curves and SFX list are
+   not to be used (reconcile below takes those from the measurements).
+   - **Website route** (`route playwright`, the owner's Google account in the Playwright browser, no key):
+     `gemini_read.py prep <pack> --all` makes small copies in the upload dir and two browser scripts and prints
+     the loop; per id: `browser_run_code_unsafe` open.js, `browser_file_upload` the copy, `browser_run_code_unsafe`
+     ask.js, `browser_evaluate` the save function to `<id>.gemini.txt`, `gemini_read.py ingest <pack> --id <id>`.
+     ingest checks the read is of this video (duration within 1.5 s, real elements, first words printed).
+     Exit 3 = Gemini did not see it: the upload was not ready (ask.js already asked twice) or the free tier's
+     daily video limit; after two such ids in a row stop and continue another day. `gemini_read.py status <pack>`.
+   - **API route** (`route api`, `GEMINI_API_KEY`, paid): `gemini_read.py api <pack> --all` prints the price;
+     with the owner's yes, `--yes`.
+   Without a standing yes from the setup, ask before each run: the videos go to Google.
 10. `track_elements.py <video> --content <content.json> --measure <measure.json> --out
     <pack>/analysis/<id>/elements.json --motion <motion.json>`: every element from the content read's boxes,
     followed through its shot by its own points (camera taken out), x, y, scale, rotation and opacity per
@@ -151,7 +166,7 @@ with `fetch_model.py <name> --yes` after the owner's yes, sizes and licences in 
     = shallow, lens-like), and the z-order of the elements, each marked in front of, behind or level with the
     speaker.
     **When a model read exists** (a Gemini read with named elements, or a filled content.json): `reconcile.py
-    <pack> --all --reads <folder>` keeps its names, text and entrance kinds and replaces its times and speeds with the
+    <pack> --all` (reads `analysis/<id>/gemini_read.json`; `--reads <folder>` for other reads) keeps its names, text and entrance kinds and replaces its times and speeds with the
     measured ones; layers nobody named become noise, read-only cuts are listed to check by eye, and its palette is
     checked against the measured colours. `reconcile.py summary <pack>` gives every entrance kind with its duration
     spread and curves for the board. Never take durations or curves from the read itself. Hold-out videos (fingerprint

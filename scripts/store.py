@@ -182,7 +182,11 @@ def slugify(name: str, taken: set) -> str:
 
 # <home>/settings.json: the single home of user settings and their defaults.
 # auto_promote: lessons.py; sound_libraries: [{name, path, kinds: [sfx|music|ambience]}].
-SETTINGS_DEFAULTS = {"auto_promote": False, "sound_libraries": [], "cloud_asr_preapproved": False}
+# gemini_read: gemini_read.py (route playwright|api|off, preapproved = the owner's standing yes for reference
+# videos to go to Gemini, upload_dir = a folder the Playwright browser may upload from).
+SETTINGS_DEFAULTS = {"auto_promote": False, "sound_libraries": [], "cloud_asr_preapproved": False,
+                     "gemini_read": {"route": "off", "preapproved": False, "upload_dir": None,
+                                     "browser": "playwright"}}
 
 
 def settings() -> dict:
@@ -197,4 +201,8 @@ def settings() -> dict:
         out[k] = v
     if not isinstance(out["sound_libraries"], list):
         out["sound_libraries"] = []
+    g = copy.deepcopy(SETTINGS_DEFAULTS["gemini_read"])
+    if isinstance(out.get("gemini_read"), dict):
+        g.update({k: v for k, v in out["gemini_read"].items() if v is not None or k == "upload_dir"})
+    out["gemini_read"] = g
     return out
