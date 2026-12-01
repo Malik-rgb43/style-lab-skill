@@ -150,6 +150,11 @@ with `fetch_model.py <name> --yes` after the owner's yes, sizes and licences in 
     --masks <masks.json> --content <content.json>`: depth layers per shot, depth of field (`dof_ratio`, under 0.4
     = shallow, lens-like), and the z-order of the elements, each marked in front of, behind or level with the
     speaker.
+    **When a model read exists** (a Gemini read with named elements, or a filled content.json): `reconcile.py
+    <pack> --all --reads <folder>` keeps its names, text and entrance kinds and replaces its times and speeds with the
+    measured ones; layers nobody named become noise, read-only cuts are listed to check by eye, and its palette is
+    checked against the measured colours. `reconcile.py summary <pack>` gives every entrance kind with its duration
+    spread and curves for the board. Never take durations or curves from the read itself.
 14. **Decompose** (the way to learn a video: break it into factors, then learn each one from the outside and the
     inside): `decompose.py <pack> --all` writes `analysis/<id>/factors.json` and `FACTORS.md` per video, shot by
     shot: OUTSIDE (section, beats, what is on screen, power words, the creator's visual ideas with their why) beside

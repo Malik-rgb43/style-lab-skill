@@ -11,6 +11,10 @@ Found while retraining a style on 9 videos.
   `--jobs`, cached outputs, the video kind's analysis profile skips what does not apply, a failed step blocks only
   the steps built on it, `analysis/<id>/analyze.run.json` and a status table; `analyze.py steps` lists them.
   A step is stale (re-run) when an input it needs was rewritten after it.
+- **`reconcile.py`:** a model's read (named elements, text, entrance kind) joined with the measured layers: names
+  from the read, times / durations / motion-speeds curves measured, unnamed layers listed as noise, read-only cuts to
+  check by eye, the read's palette checked against measured colours (dE); `summary` = every entrance kind across
+  videos with its duration spread and curves (the board's entrances panel).
 - `styles.py require` warns when a connection name looks like a known one (same connection, two names).
 
 ### Fixed
