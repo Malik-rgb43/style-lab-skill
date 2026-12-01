@@ -410,7 +410,7 @@ def cmd_holdout_pick(a):
     else:
         adir = Path(a.pack) / "analysis"
         trained = set(fp.get("trained_on") or [])
-        cands = sorted(d.name for d in adir.iterdir() if d.is_dir()) if adir.is_dir() else []
+        cands = sorted(d.name for d in adir.iterdir() if d.is_dir() and not d.name.startswith(("_", "."))) if adir.is_dir() else []
         cands = [c for c in cands if c not in trained]
         if len(cands) < a.n:
             raise Bad(f"need {a.n} hold-out videos, only {len(cands)} analysed and not trained on")

@@ -157,7 +157,8 @@ def load_all(pack):
     if not root.is_dir():
         raise BadInput(f"no analysis folder in {Path(pack).name}")
     out = {}
-    for d in sorted(p for p in root.iterdir() if p.is_dir() and (p / "measure.json").exists()):
+    for d in sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith(("_", "."))
+                    and (p / "measure.json").is_file()):
         out[d.name] = load_analysis(d)
     if not out:
         raise BadInput("no analysed videos (no analysis/<id>/measure.json)")

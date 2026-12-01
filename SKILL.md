@@ -98,7 +98,8 @@ The full procedure, with every command, is `references/stage-a-train.md`. In sho
    `profile_fetch.py list/pick/download`, consent first, see stage-a-train.md), ~20 videos,
    family vs contrast; `doctor.py` `[train]` block. References stay local: never published, uploaded
    or put in an artifact.
-3. **A2 measure every video** (background scripts, a few at a time): `transcribe_words.py`,
+3. **A2 measure every video**: one command, `analyze.py <pack> --all` in the background (order, cache, kind
+   profile, a status table; `analyze.py steps`), or each tool by hand: `transcribe_words.py`,
    `measure_video.py`, `track_motion.py`, `sound_events.py`, `look.py`; the deep layer when `doctor.py`
    `[deep]` has it: `shots.py` (model cuts), `stems.py`, `beats.py`, `sfx_detect.py`, the content read
    (`content_read.py`: Gemini only with the owner's yes for that run after the price, else `local` and you fill

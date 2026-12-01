@@ -2,6 +2,24 @@
 
 All notable changes to this skill. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+Found while retraining a style on 9 videos.
+
+### Added
+- **One-command A2:** `analyze.py <pack> --id <id> | --all`: every measuring step in dependency order, parallel
+  `--jobs`, cached outputs, the video kind's analysis profile skips what does not apply, a failed step blocks only
+  the steps built on it, `analysis/<id>/analyze.run.json` and a status table; `analyze.py steps` lists them.
+  A step is stale (re-run) when an input it needs was rewritten after it.
+- `styles.py require` warns when a connection name looks like a known one (same connection, two names).
+
+### Fixed
+- `look.py` failed on longer videos ("Cannot allocate memory"): the ffmpeg frame select was a flat chain of
+  ~100 terms; now runs become `between()` and the sum is a balanced tree.
+- `measure_video.py --out <dir>/measure.json` created a folder named measure.json; a `.json` path now means its folder.
+- Cross-video tools (fingerprint, decompose, patterns, creator, prove) ignore analysis folders starting with `_` or `.`
+  (a run moved aside no longer breaks the fingerprint).
+
 ## [2.3.0-rc.1] - 2026-11-30
 
 Recover the timeline, mine reusable patterns, apply them; and measure how exact every tool is.

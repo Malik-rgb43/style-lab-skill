@@ -774,6 +774,26 @@ def sample_indices(f0, f1, n=SAMPLES_PER_SHOT):
     return sorted(set(int(round(v)) for v in np.linspace(f0, f1, n)))
 
 
+def select_expr(idx):
+    """An ffmpeg select expression true on exactly these sorted frame indices. Consecutive runs become
+    between(n,a,b) and the terms are summed as a balanced tree: a flat chain of ~100 '+' terms makes ffmpeg's
+    expression parser fail ("Error while parsing expression ... Cannot allocate memory")."""
+    runs = []
+    for i in idx:
+        if runs and i == runs[-1][1] + 1:
+            runs[-1][1] = i
+        else:
+            runs.append([i, i])
+    terms = [f"eq(n\\,{a})" if a == b else f"between(n\\,{a}\\,{b})" for a, b in runs]
+
+    def tree(t):
+        if len(t) == 1:
+            return t[0]
+        m = len(t) // 2
+        return f"({tree(t[:m])}+{tree(t[m:])})"
+    return tree(terms)
+
+
 def iter_frames(video, info, indices, width):
     """Yield (index, rgb uint8 (h, w, 3)) for the sorted unique indices, one ffmpeg pipe; only the selected
     frames leave ffmpeg. Indices count frames at the probe's constant fps (as measure_video does)."""
@@ -782,8 +802,8 @@ def iter_frames(video, info, indices, width):
     if not idx:
         return
     w, h = mv._scaled_size(info, width)
-    expr = "+".join(f"eq(n\\,{i})" for i in idx)
-    vf = f"fps={info['fps']:.6f},select={expr},scale={w}:{h}"
+    expr = select_expr(idx)
+    vf =f"fps={info['fps']:.6f},select={expr},scale={w}:{h}"
     fsize = w * h * 3
     with tempfile.TemporaryFile() as err:
         proc = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-i", str(video), "-an", "-vf", vf,

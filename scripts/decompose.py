@@ -323,7 +323,8 @@ def main(argv=None):
     if not root.is_dir():
         print(f"error: no analysis folder in {a.pack}", file=sys.stderr)
         return 2
-    ids = [a.id] if a.id else sorted(p.name for p in root.iterdir() if (p / "measure.json").exists())
+    ids = [a.id] if a.id else sorted(p.name for p in root.iterdir() if not p.name.startswith(("_", "."))
+                                    and (p / "measure.json").is_file())
     cov = {}
     for vid in ids:
         adir = root / vid

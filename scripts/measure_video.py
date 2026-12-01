@@ -1104,8 +1104,13 @@ def main(argv=None):
         if p and not Path(p).exists():
             print(f"error: {label} path not found: {p}", file=sys.stderr)
             return 2
+    out = Path(a.out)
+    if out.suffix.lower() == ".json" and not out.is_dir():
+        # `--out <dir>/measure.json` used to become a FOLDER named measure.json; take its parent instead
+        print(f"note: --out is a folder; writing into {out.parent}", file=sys.stderr)
+        out = out.parent
     try:
-        doc = measure(a.video, a.out, words=a.words, from_analysis=a.from_analysis, faces=a.faces,
+        doc = measure(a.video, out, words=a.words, from_analysis=a.from_analysis, faces=a.faces,
                       text=a.text, analysis_width=a.analysis_width)
     except MissingTool as e:
         print(str(e), file=sys.stderr)

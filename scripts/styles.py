@@ -223,6 +223,24 @@ def cmd_show(data, args):
     return 0
 
 
+def _norm_conn(n):
+    import re
+    n = re.sub(r"[^a-z0-9]+", " ", n.lower())
+    drop = {"playwright", "mcp", "browser", "via", "web", "site", "images", "image", "api", "cli", "app"}
+    return {w for w in n.split() if w not in drop}
+
+
+def similar_names(name, known=None):
+    """Known connection names (capabilities.json and every style's requires) that look like `name`."""
+    if known is None:
+        caps = store.read_json(store.home() / "capabilities.json", {}) or {}
+        known = set((caps.get("session") or {}).keys()) | set((caps.get("tools") or {}).keys())
+        for st in (load_registry().get("styles") or []):
+            known |= {r.get("name") for r in st.get("requires") or [] if r.get("name")}
+    core = _norm_conn(name)
+    return sorted(k for k in known if k and k != name and core and _norm_conn(k) & core)
+
+
 def cmd_require(data, args):
     s = find(data, args.style)
     if not s:
@@ -232,6 +250,9 @@ def cmd_require(data, args):
     if not name or not args.why.strip():
         print("--name and --why must not be empty", file=sys.stderr)
         return 1
+    for other in similar_names(name):
+        print(f"note: {other!r} is already a known connection; if it is the same thing, use that name "
+              f"(one name per connection keeps doctor.py and the styles in step)", file=sys.stderr)
     entry = {"name": name, "why": args.why.strip(), "level": args.level, "fallback": (args.fallback or "").strip()}
     req = s.setdefault("requires", [])
     req[:] = [r for r in req if r.get("name") != name] + [entry]  # same name: replaced

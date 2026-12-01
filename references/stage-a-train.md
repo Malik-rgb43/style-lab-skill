@@ -76,6 +76,14 @@ then reads that layer from tokens.json and never from the references; `look` is 
 
 ## A2. Measure every video
 
+**One command for the whole chain:** `analyze.py <pack> --all [--language he --model <ivrit-ai dir>] --jobs 3`
+(or `--id <id>`), in the background with a log. It runs every measuring step below in the right order, side by
+side where it can, keeps outputs that already exist (`--fresh <step>` reruns one), skips the tools the measured
+video kind's profile leaves out and says why, never stops on a failed step (its dependants are marked blocked),
+and writes `analysis/<id>/analyze.run.json` plus a table. `analyze.py steps` lists the steps; `--dry-run` shows
+the commands. Paid or network steps (Gemini content read, cloud transcription) are never run by it: run them
+first and it picks their files up. The steps below say what each tool does and how to run one by hand.
+
 Per video, in this order. The three heavy steps are scripts: run them in the background, a few
 videos at a time, each with a log. You do not need subagents for this; only use them if the user
 asks for them, and then only for the mechanics, on the cheaper model.

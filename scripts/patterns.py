@@ -121,7 +121,8 @@ def mine(pack, exclude=()):
     pack = Path(pack)
     cands = {}
     durations = {}
-    for tl_path in sorted((pack / "analysis").glob("*/timeline.json")):
+    for tl_path in sorted(p for p in (pack / "analysis").glob("*/timeline.json")
+                         if not p.parent.name.startswith(("_", "."))):
         vid = tl_path.parent.name
         if vid in exclude:
             continue

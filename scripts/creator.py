@@ -1160,7 +1160,8 @@ def _pack(pack):
 
 def creator_files(pack):
     root = _pack(pack)
-    files = {d.name: d / "creator.json" for d in sorted(root.iterdir()) if (d / "creator.json").is_file()}
+    files = {d.name: d / "creator.json" for d in sorted(root.iterdir())
+             if not d.name.startswith(("_", ".")) and (d / "creator.json").is_file()}
     if not files:
         raise BadInput("no creator.json in analysis/<id>/ (write them first, see references/creator-mind.md)")
     return files

@@ -233,3 +233,11 @@ def test_migrate_adds_requires(home):
     assert all(s["requires"] == [] for s in d["styles"])
     d["styles"][0]["requires"].append({"name": "x"})
     assert d["styles"][1]["requires"] == []
+
+
+def test_similar_connection_names():
+    import styles
+    known = {"higgsfield", "chatgpt_images", "hyperframes", "blender_mcp"}
+    assert styles.similar_names("higgsfield-playwright", known) == ["higgsfield"]
+    assert styles.similar_names("chatgpt-playwright", known) == ["chatgpt_images"]
+    assert styles.similar_names("runpod", known) == []

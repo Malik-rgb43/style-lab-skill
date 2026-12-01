@@ -272,3 +272,16 @@ def test_fingerprint_reads_voice_timbre(tmp_path):
     m = fp.build(tmp_path)["layers"]["sound"]["metrics"]
     assert m["crest_db"]["median"] == 11.0 and m["rt60_est_s"]["median"] == 0.3
     assert m["music_sections_per_min"]["median"] == 2.0 and m["music_ducking_db"]["median"] == 6.0
+
+
+def test_select_expr_runs_and_balanced_tree():
+    import look
+    e = look.select_expr([0, 1, 2, 5, 9, 10])
+    assert "between(n\,0\,2)" in e and "eq(n\,5)" in e and "between(n\,9\,10)" in e
+    big = look.select_expr(list(range(0, 3000, 3)))
+    depth = max_d = 0
+    for ch in big:
+        depth += ch == "("
+        depth -= ch == ")"
+        max_d = max(max_d, depth)
+    assert max_d < 30  # a flat chain of ~100 terms broke ffmpeg's parser
