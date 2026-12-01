@@ -376,8 +376,16 @@ def main(argv=None):
                     hit = [d / "gemini_read.json"]
                 if hit:
                     jobs.append((d.name, hit[0]))
+        skipped = 0
         for vid, rp in jobs:
-            res = reconcile(_read(rp), root / vid)
+            try:
+                res = reconcile(_read(rp), root / vid)
+            except BadInput as e:
+                if a.id:
+                    raise
+                print(f"{vid}: skipped ({e})")  # one video without measured elements never stops --all
+                skipped += 1
+                continue
             res["read_file"] = str(rp)
             out = Path(a.out) if a.out and a.id else root / vid / "reconciled.json"
             out.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")

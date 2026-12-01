@@ -66,12 +66,19 @@ def test_no_words_skips_word_laws(tmp_path):
     assert vis["anchor"] == "visual" and vis["status"] == "rule-candidate"
 
 
-def test_mixed_languages_skip_word_laws(tmp_path):
+def test_mixed_languages_still_run_word_laws(tmp_path):
     build_pack(tmp_path, FULL, FOLLOWED)
     add_video(tmp_path, "V9", sha="9" * 64, words=[("5", 1.0)], lang="he")
     doc = laws.build(tmp_path)
-    assert any("mixed languages" in n for n in doc["not_run"])
-    assert not any(l["anchor"] == "word" for l in doc["laws"])
+    assert any("mixed languages" in n and "own language profile" in n for n in doc["not_run"])
+    assert any(l["when"] == "word:number" for l in doc["laws"])
+
+
+def test_phrase_starts_any_language():
+    import fingerprint as fp
+    words = {"words": [{"w": "One", "start_ms": 0, "end_ms": 300}, {"w": "two.", "start_ms": 320, "end_ms": 600},
+                       {"w": "Three", "start_ms": 650, "end_ms": 900}, {"w": "four", "start_ms": 1300, "end_ms": 1500}]}
+    assert fp.phrase_starts(words) == [0.0, 0.65, 1.3]
 
 
 def test_language_without_profile_skips_word_laws(tmp_path):

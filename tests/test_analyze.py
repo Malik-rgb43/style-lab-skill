@@ -113,3 +113,13 @@ def test_newer_input_makes_dependants_stale(tmp_path, monkeypatch):
     assert st["look"]["state"] == "cached"
     assert "timeline.py" in calls and st["timeline"]["state"] == "done"
     assert st["score"]["state"] == "done"  # built on the new timeline
+
+
+def test_no_audio_stream_skips_audio_steps(tmp_path, monkeypatch):
+    calls = _fake(monkeypatch)
+    ctx = _ctx(tmp_path)
+    ctx["has_audio"] = False
+    st = analyze.analyze(ctx, jobs=2, log=lambda *a: None)
+    for s in ("words", "stems", "beats", "listen"):
+        assert st[s]["state"] == "skipped" and "no audio" in st[s]["why"]
+    assert "transcribe_words.py" not in calls and st["measure"]["state"] == "done"

@@ -24,6 +24,12 @@ Found while retraining a style on 9 videos.
   videos with its duration spread and curves (the board's entrances panel).
 - `styles.py require` warns when a connection name looks like a known one (same connection, two names).
 
+### Changed
+- Word laws in any language: `fingerprint.py` emits `word:phrase` (phrase starts from pauses and punctuation, no
+  language profile needed), and references in mixed languages now run, each video with its own profile.
+- `analyze.py` skips words / stems / beats / listen when the video has no audio stream (they used to "fail").
+- `reconcile.py --all` skips a video without measured elements instead of stopping.
+
 ### Fixed
 - `look.py` failed on longer videos ("Cannot allocate memory"): the ffmpeg frame select was a flat chain of
   ~100 terms; now runs become `between()` and the sum is a balanced tree.

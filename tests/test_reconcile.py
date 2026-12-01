@@ -56,3 +56,14 @@ def test_summary_leaves_out_held_out_videos(tmp_path):
     (tmp_path / "fingerprint.json").write_text(json.dumps({"held_out": ["V01"]}))
     assert R.summary(tmp_path) == {}
     assert R.summary(tmp_path, include_held_out=True)["scale"]["elements"] == 1
+
+
+def test_all_skips_a_video_without_elements(tmp_path, capsys):
+    a, read = _pack(tmp_path)
+    (a / "gemini_read.json").write_text(json.dumps(read))
+    b = tmp_path / "analysis" / "V02"
+    b.mkdir()
+    (b / "gemini_read.json").write_text(json.dumps(read))
+    assert R.main([str(tmp_path), "--all"]) == 0
+    out = capsys.readouterr().out
+    assert "V02: skipped" in out and (a / "reconciled.json").is_file()

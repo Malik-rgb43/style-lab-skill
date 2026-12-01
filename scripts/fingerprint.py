@@ -287,21 +287,52 @@ def word_language(analysis):
     return None
 
 
+PHRASE_GAP_S = 0.25  # a pause this long before a word starts a new phrase
+
+
+def phrase_starts(words_doc):
+    """Start times of spoken phrases, in any language: the first word, a word after a pause of PHRASE_GAP_S
+    (end to start; start to start minus 0.4 s when there are no end times) or after . ? ! , : ;"""
+    lst = words_doc.get("words") if isinstance(words_doc, dict) else words_doc
+    rows = []
+    for w in lst if isinstance(lst, list) else []:
+        if not isinstance(w, dict):
+            continue
+        txt = w.get("w", w.get("word"))
+        st = w.get("start", w["start_ms"] / 1000.0 if _num(w.get("start_ms")) else None)
+        en = w.get("end", w["end_ms"] / 1000.0 if _num(w.get("end_ms")) else None)
+        if isinstance(txt, str) and _num(st):
+            rows.append((txt, float(st), float(en) if _num(en) else None))
+    out = []
+    for k, (txt, st, _en) in enumerate(rows):
+        if k == 0:
+            out.append(st)
+            continue
+        ptxt, pst, pen = rows[k - 1]
+        gap = st - pen if pen is not None else st - pst - 0.4
+        if gap >= PHRASE_GAP_S or ptxt.rstrip().endswith((".", "?", "!", ",", ":", ";")):
+            out.append(st)
+    return out
+
+
 def word_events(analysis):
-    """(events, reason). reason is None when the word triggers ran, else why they did not."""
+    """(events, reason). reason is None when the word triggers ran, else why they did not.
+    Phrase starts (word:phrase) need no language profile and are emitted whenever there are words."""
     import lang
     ws = _words_of(analysis.get("words"))
     if not ws:
         return [], "no words"
+    phrases = [{"t": round(t, 4), "kind": "word", "type": "word:phrase", "attrs": {}}
+               for t in phrase_starts(analysis.get("words"))]
     code = word_language(analysis)
     if not code:
-        return [], "no language in words.json"
+        return phrases, "no language in words.json"
     try:
         prof = lang.load_profile(code)
     except KeyError:
-        return [], f"no language profile for {code}"
+        return phrases, f"no language profile for {code}"
     found = lang.find_triggers([w for w, _ in ws], prof)
-    ev = []
+    ev = list(phrases)
     for f in found:
         kind = "date" if f["kind"] == "month" else f["kind"]
         ev.append({"t": round(ws[f["i"]][1], 4), "kind": "word", "type": f"word:{kind}",
@@ -487,9 +518,12 @@ def word_plan(analyses, ids):
     if not any_words:
         return False, ["word_laws (no transcript in any training video)"]
     if not langs:
-        return False, ["word_laws (no video with a usable language profile)"] + notes
+        # phrase starts still run: they need no language profile
+        return True, ["word_laws (no video with a usable language profile: phrase starts only)"] + notes
     if len(langs) > 1:
-        return False, ["word_laws (mixed languages: " + ", ".join(sorted(langs)) + ")"]
+        # trigger kinds (number, date, question, name, phrase) are language-free; each video uses its own profile
+        notes.append("word_laws (mixed languages: " + ", ".join(sorted(langs)) + "; each video read with its own "
+                     "language profile)")
     return True, notes
 
 

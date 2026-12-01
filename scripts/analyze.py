@@ -161,6 +161,19 @@ def run_one(argv, timeout):
     return code, log[-800:], round(time.time() - t0, 1)
 
 
+AUDIO_STEPS = {"words", "stems", "beats", "listen"}  # sound.json still runs: it writes an empty event list
+
+
+def has_audio(video):
+    """True / False from ffprobe; None when ffprobe cannot tell (then every step runs as before)."""
+    try:
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+                            "-of", "csv=p=0", str(video)], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return bool(r.stdout.strip()) if r.returncode == 0 else None
+
+
 def _log(*a):
     print(*a, flush=True)
 
@@ -194,6 +207,8 @@ def analyze(ctx, steps=None, skip=(), fresh=(), jobs=3, dry=False, timeout=3600,
             st = status.get(n, {}).get("state")
             if st in ("failed", "blocked") and n in ("measure", "layers", "timeline"):
                 return "blocked", f"needs {n} ({st})"
+        if s in AUDIO_STEPS and ctx.get("has_audio") is False and not (s == "words" and ctx.get("words_src")):
+            return "skipped", "the video has no audio stream"
         if tool and ctx.get("profile") is not None and tool not in ctx["profile"] and s not in (steps or ()):
             return "skipped", f"the {ctx.get('kind')} profile leaves out {tool}"
         if s == "words" and ctx.get("words_src"):
@@ -322,8 +337,9 @@ def main(argv=None):
             worst = 2
             continue
         ctx = {"video": video, "dir": adir, "pack": a.pack, "id": vid, "language": a.language, "model": a.model,
-               "words_src": a.words, "use_profile": not a.no_profile, "profile": None}
-        print(f"analyze {vid or adir}: {video}", flush=True)
+               "words_src": a.words, "use_profile": not a.no_profile, "profile": None,
+               "has_audio": has_audio(video)}
+        print(f"analyze {vid or adir}: {video}" + ("" if ctx["has_audio"] else " (no audio stream)"), flush=True)
         st = analyze(ctx, steps, set(filter(None, a.skip.split(","))), set(filter(None, a.fresh.split(","))),
                      a.jobs, a.dry_run, a.timeout)
         print(table(st), flush=True)
