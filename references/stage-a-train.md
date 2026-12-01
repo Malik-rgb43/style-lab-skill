@@ -154,7 +154,8 @@ with `fetch_model.py <name> --yes` after the owner's yes, sizes and licences in 
     <pack> --all --reads <folder>` keeps its names, text and entrance kinds and replaces its times and speeds with the
     measured ones; layers nobody named become noise, read-only cuts are listed to check by eye, and its palette is
     checked against the measured colours. `reconcile.py summary <pack>` gives every entrance kind with its duration
-    spread and curves for the board. Never take durations or curves from the read itself.
+    spread and curves for the board. Never take durations or curves from the read itself. Hold-out videos (fingerprint
+    `held_out`) are left out of the summary; keep their frames off the board too, until the A7 proof is done.
 14. **Decompose** (the way to learn a video: break it into factors, then learn each one from the outside and the
     inside): `decompose.py <pack> --all` writes `analysis/<id>/factors.json` and `FACTORS.md` per video, shot by
     shot: OUTSIDE (section, beats, what is on screen, power words, the creator's visual ideas with their why) beside

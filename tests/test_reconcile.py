@@ -48,3 +48,11 @@ def test_summary_groups_entrances(tmp_path):
 def test_read_cut_far_from_measured_is_flagged():
     off, pairs, missed = R.clock_offset([1.0, 4.0, 9.0], [1.2, 4.2])
     assert round(off, 2) == 0.2 and missed == [9.0]
+
+
+def test_summary_leaves_out_held_out_videos(tmp_path):
+    a, read = _pack(tmp_path)
+    (a / "reconciled.json").write_text(json.dumps(R.reconcile(read, a)))
+    (tmp_path / "fingerprint.json").write_text(json.dumps({"held_out": ["V01"]}))
+    assert R.summary(tmp_path) == {}
+    assert R.summary(tmp_path, include_held_out=True)["scale"]["elements"] == 1

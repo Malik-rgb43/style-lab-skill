@@ -284,10 +284,27 @@ def main_move(group, moves):
     return max(moves, key=lambda m: m.get("dur_s") or 0, default=None)
 
 
-def summary(pack):
+def held_out(pack):
+    """Hold-out ids (fingerprint.json held_out, prove.py holdout picks): never in a summary, the board or patterns,
+    or the A7 proof leaks."""
+    ids = set()
+    for name, key in (("fingerprint.json", "held_out"), ("proof.json", "holdout")):
+        p = Path(pack) / name
+        if p.is_file():
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+            except ValueError:
+                continue
+            v = d.get(key)
+            ids.update(v.get("ids", []) if isinstance(v, dict) else (v or []))
+    return ids
+
+
+def summary(pack, include_held_out=False):
     rows = {}
+    skip = set() if include_held_out else held_out(pack)
     for p in sorted((Path(pack) / "analysis").glob("*/reconciled.json")):
-        if p.parent.name.startswith(("_", ".")):
+        if p.parent.name.startswith(("_", ".")) or p.parent.name in skip:
             continue
         d = _read(p)
         for e in d.get("elements") or []:
@@ -323,8 +340,11 @@ def main(argv=None):
             ap = argparse.ArgumentParser(prog="reconcile.py summary")
             ap.add_argument("pack")
             ap.add_argument("--out")
+            ap.add_argument("--include-held-out", action="store_true", help="only after the A7 proof")
             a = ap.parse_args(argv[1:])
-            s = summary(a.pack)
+            s = summary(a.pack, a.include_held_out)
+            if not a.include_held_out and held_out(a.pack):
+                print(f"left out (held out for the proof): {', '.join(sorted(held_out(a.pack)))}")
             out = Path(a.out) if a.out else Path(a.pack) / "entrances.json"
             out.write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")
             for g, r in s.items():
