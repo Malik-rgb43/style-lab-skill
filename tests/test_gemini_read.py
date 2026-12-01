@@ -29,6 +29,16 @@ def test_judge_states():
     assert g.judge("no json here", 10.0)[0] == "invalid"
 
 
+def test_numbers_as_strings_are_read():
+    doc = dict(GOOD, video={"duration_s": "24.00"},
+               elements=[{"id": "7", "text": "2026", "t_in": "1.50", "box": ["10", "20", "30", "5"]}] * 3)
+    state, d, _ = g.judge(json.dumps(doc), 24.06)
+    assert state == "ok"
+    assert d["video"]["duration_s"] == 24.0 and d["elements"][0]["t_in"] == 1.5
+    assert d["elements"][0]["box"] == [10.0, 20.0, 30.0, 5.0]
+    assert d["elements"][0]["text"] == "2026" and d["elements"][0]["id"] == "7"
+
+
 def test_settings_default_and_setup(home):
     assert store.settings()["gemini_read"] == {"route": "off", "preapproved": False, "upload_dir": None,
                                                "browser": "playwright"}

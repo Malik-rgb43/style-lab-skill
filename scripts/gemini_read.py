@@ -220,12 +220,28 @@ def parse_answer(raw):
     return json.loads(s)
 
 
+NUM = re.compile(r"^\s*-?\d+(\.\d+)?\s*$")
+TEXT_KEYS = {"text", "w", "id", "element", "what", "note", "words"}
+
+
+def numbers(o, key=None):
+    """Gemini sometimes writes every number as a string ("46.92"): turn those into floats, except in text fields
+    (a text line can be just a number on screen)."""
+    if isinstance(o, dict):
+        return {k: numbers(v, k) for k, v in o.items()}
+    if isinstance(o, list):
+        return [numbers(v, key) for v in o]
+    if isinstance(o, str) and key not in TEXT_KEYS and NUM.match(o):
+        return float(o)
+    return o
+
+
 def judge(raw, real_s):
     """-> (state, doc_or_None, note). state: ok | not_read | wrong_video | invalid."""
     if BLOCKED.search(raw[:3000]) and len(raw) < 4000:
         return "not_read", None, "Gemini could not open the video (daily limit or a failed upload): retry later"
     try:
-        d = parse_answer(raw)
+        d = numbers(parse_answer(raw))
     except ValueError as e:
         return "invalid", None, f"no valid JSON ({str(e)[:80]})"
     g = (d.get("video") or {}).get("duration_s")
